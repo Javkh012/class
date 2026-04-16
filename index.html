@@ -1,0 +1,3195 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Django Interaktiv Darslik</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+        :root {
+            --primary: #0c4b33;
+            --primary-light: #098659;
+            --primary-dark: #0a3d2b;
+            --accent: #44b78b;
+            --accent-glow: #6ce5af;
+            --bg-dark: #0a0f0d;
+            --bg-card: #111a16;
+            --bg-card-hover: #162320;
+            --bg-code: #0d1a14;
+            --text-primary: #e8f5ee;
+            --text-secondary: #8fb8a5;
+            --text-muted: #5a7d6b;
+            --border: #1e3329;
+            --border-light: #2a4a3a;
+            --success: #44b78b;
+            --warning: #f0a848;
+            --error: #e8555a;
+            --info: #4a9ec9;
+            --gradient-1: linear-gradient(135deg, #0c4b33, #098659);
+            --gradient-2: linear-gradient(135deg, #098659, #44b78b);
+            --shadow: 0 4px 24px rgba(0,0,0,0.4);
+            --shadow-lg: 0 8px 48px rgba(0,0,0,0.5);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary-light); }
+
+        /* ===== HEADER ===== */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(10, 15, 13, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 800;
+            font-size: 1.3rem;
+            color: var(--accent);
+        }
+
+        .header-logo .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--gradient-1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .header-progress {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .progress-bar-container {
+            width: 200px;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--gradient-2);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 8px;
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            position: fixed;
+            top: 64px;
+            left: 0;
+            bottom: 0;
+            width: 300px;
+            background: rgba(11, 16, 14, 0.95);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            z-index: 900;
+            padding: 1.5rem 0;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-section {
+            margin-bottom: 0.5rem;
+        }
+
+        .sidebar-section-title {
+            padding: 0.5rem 1.5rem;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0.6rem 1.5rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.88rem;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+            cursor: pointer;
+        }
+
+        .sidebar-link:hover {
+            background: var(--bg-card-hover);
+            color: var(--text-primary);
+        }
+
+        .sidebar-link.active {
+            background: rgba(68, 183, 139, 0.1);
+            color: var(--accent);
+            border-left-color: var(--accent);
+        }
+
+        .sidebar-link .link-icon {
+            width: 24px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .sidebar-link .link-check {
+            margin-left: auto;
+            color: var(--success);
+            font-size: 0.8rem;
+        }
+
+        .sidebar-link .link-badge {
+            margin-left: auto;
+            background: var(--primary-light);
+            color: white;
+            font-size: 0.65rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        .main {
+            margin-left: 300px;
+            margin-top: 64px;
+            min-height: calc(100vh - 64px);
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .content {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 3rem 2rem 5rem;
+        }
+
+        /* ===== HERO ===== */
+        .hero {
+            text-align: center;
+            padding: 4rem 2rem;
+            position: relative;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(68, 183, 139, 0.1);
+            border: 1px solid var(--border-light);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: var(--accent);
+            margin-bottom: 1.5rem;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--text-primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+        }
+
+        .hero p {
+            font-size: 1.15rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto 2rem;
+        }
+
+        .hero-stats {
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            margin-top: 2rem;
+        }
+
+        .hero-stat {
+            text-align: center;
+        }
+
+        .hero-stat .stat-num {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        .hero-stat .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .start-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--gradient-1);
+            color: white;
+            border: none;
+            padding: 14px 36px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 20px rgba(9, 134, 89, 0.3);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 30px rgba(9, 134, 89, 0.5);
+        }
+
+        /* ===== LESSON HEADER ===== */
+        .lesson-header {
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .lesson-number {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--primary);
+            color: var(--accent-glow);
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 1rem;
+        }
+
+        .lesson-header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            margin-bottom: 0.8rem;
+            color: var(--text-primary);
+        }
+
+        .lesson-header p {
+            font-size: 1.05rem;
+            color: var(--text-secondary);
+        }
+
+        .lesson-meta {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .lesson-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        /* ===== CONTENT ELEMENTS ===== */
+        .content h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 2.5rem 0 1rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .content h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 2rem 0 0.8rem;
+            color: var(--text-primary);
+        }
+
+        .content p {
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+        }
+
+        .content ul, .content ol {
+            margin: 1rem 0 1rem 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        .content li {
+            margin-bottom: 0.5rem;
+        }
+
+        .highlight-text {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        /* ===== INFO BOXES ===== */
+        .info-box {
+            border-radius: 12px;
+            padding: 1.2rem 1.5rem;
+            margin: 1.5rem 0;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .info-box.tip {
+            background: rgba(68, 183, 139, 0.08);
+            border: 1px solid rgba(68, 183, 139, 0.2);
+        }
+
+        .info-box.warning {
+            background: rgba(240, 168, 72, 0.08);
+            border: 1px solid rgba(240, 168, 72, 0.2);
+        }
+
+        .info-box.info {
+            background: rgba(74, 158, 201, 0.08);
+            border: 1px solid rgba(74, 158, 201, 0.2);
+        }
+
+        .info-box.danger {
+            background: rgba(232, 85, 90, 0.08);
+            border: 1px solid rgba(232, 85, 90, 0.2);
+        }
+
+        .info-box-icon {
+            font-size: 1.2rem;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .info-box-content {
+            flex: 1;
+        }
+
+        .info-box-content strong {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 0.9rem;
+        }
+
+        .info-box-content p {
+            margin: 0;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        /* ===== CODE BLOCKS ===== */
+        .code-block {
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin: 1.5rem 0;
+            overflow: hidden;
+        }
+
+        .code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.7rem 1.2rem;
+            background: rgba(30, 51, 41, 0.5);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .code-lang {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .code-filename {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .copy-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .copy-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .copy-btn.copied {
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .code-body {
+            padding: 1.2rem;
+            overflow-x: auto;
+        }
+
+        .code-body pre {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.7;
+            color: var(--text-secondary);
+            white-space: pre;
+            margin: 0;
+        }
+
+        .code-body .comment { color: #5a7d6b; font-style: italic; }
+        .code-body .keyword { color: #ff79c6; }
+        .code-body .string { color: #f1fa8c; }
+        .code-body .function { color: #50fa7b; }
+        .code-body .class-name { color: #8be9fd; }
+        .code-body .decorator { color: #ffb86c; }
+        .code-body .variable { color: #e8f5ee; }
+        .code-body .number { color: #bd93f9; }
+        .code-body .operator { color: #ff79c6; }
+        .code-body .builtin { color: #8be9fd; }
+        .code-body .tag { color: #ff79c6; }
+        .code-body .attr { color: #50fa7b; }
+        .code-body .value { color: #f1fa8c; }
+
+        /* ===== INTERACTIVE TERMINAL ===== */
+        .terminal {
+            background: #0a0e0b;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin: 1.5rem 0;
+            overflow: hidden;
+        }
+
+        .terminal-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.7rem 1rem;
+            background: rgba(30, 51, 41, 0.3);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .terminal-dot.red { background: #e8555a; }
+        .terminal-dot.yellow { background: #f0a848; }
+        .terminal-dot.green { background: #44b78b; }
+
+        .terminal-title {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-left: 8px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .terminal-body {
+            padding: 1.2rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            min-height: 120px;
+        }
+
+        .terminal-line {
+            margin-bottom: 0.3rem;
+            color: var(--text-secondary);
+        }
+
+        .terminal-line .prompt {
+            color: var(--accent);
+        }
+
+        .terminal-input-line {
+            display: flex;
+            align-items: center;
+            gap: 0;
+        }
+
+        .terminal-input-line .prompt {
+            color: var(--accent);
+            white-space: nowrap;
+        }
+
+        .terminal-input {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            outline: none;
+            flex: 1;
+            caret-color: var(--accent);
+        }
+
+        .terminal-output {
+            color: var(--text-muted);
+            margin: 0.3rem 0;
+            white-space: pre-wrap;
+        }
+
+        .terminal-output.success { color: var(--success); }
+        .terminal-output.error { color: var(--error); }
+        .terminal-output.info { color: var(--info); }
+
+        /* ===== QUIZ ===== */
+        .quiz-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin: 2rem 0;
+        }
+
+        .quiz-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+        }
+
+        .quiz-question {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .quiz-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0.9rem 1.2rem;
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .quiz-option:hover {
+            border-color: var(--primary-light);
+            background: var(--bg-card-hover);
+        }
+
+        .quiz-option.selected {
+            border-color: var(--accent);
+            background: rgba(68, 183, 139, 0.1);
+            color: var(--text-primary);
+        }
+
+        .quiz-option.correct {
+            border-color: var(--success);
+            background: rgba(68, 183, 139, 0.15);
+            color: var(--success);
+        }
+
+        .quiz-option.wrong {
+            border-color: var(--error);
+            background: rgba(232, 85, 90, 0.1);
+            color: var(--error);
+        }
+
+        .quiz-option-letter {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--border);
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+
+        .quiz-option.selected .quiz-option-letter {
+            background: var(--accent);
+            color: var(--bg-dark);
+        }
+
+        .quiz-option.correct .quiz-option-letter {
+            background: var(--success);
+            color: var(--bg-dark);
+        }
+
+        .quiz-option.wrong .quiz-option-letter {
+            background: var(--error);
+            color: white;
+        }
+
+        .quiz-feedback {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .quiz-feedback.show { display: block; }
+        .quiz-feedback.correct {
+            background: rgba(68, 183, 139, 0.1);
+            border: 1px solid rgba(68, 183, 139, 0.2);
+            color: var(--success);
+        }
+        .quiz-feedback.wrong {
+            background: rgba(232, 85, 90, 0.1);
+            border: 1px solid rgba(232, 85, 90, 0.2);
+            color: var(--error);
+        }
+
+        .quiz-btn {
+            margin-top: 1rem;
+            padding: 10px 24px;
+            background: var(--gradient-1);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quiz-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .quiz-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        /* ===== NAVIGATION BUTTONS ===== */
+        .lesson-nav {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border);
+            gap: 1rem;
+        }
+
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--bg-card-hover);
+        }
+
+        .nav-btn.primary {
+            background: var(--gradient-1);
+            color: white;
+            border: none;
+        }
+
+        .nav-btn.primary:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        /* ===== CARDS GRID ===== */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.2s;
+        }
+
+        .card:hover {
+            border-color: var(--border-light);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .card-icon {
+            font-size: 1.8rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .card h4 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .card p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        /* ===== TABLE ===== */
+        .table-container {
+            overflow-x: auto;
+            margin: 1.5rem 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: rgba(30, 51, 41, 0.5);
+            padding: 0.9rem 1.2rem;
+            text-align: left;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 0.8rem 1.2rem;
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:last-child td { border-bottom: none; }
+
+        tr:hover td { background: var(--bg-card-hover); }
+
+        /* ===== CHECKLIST ===== */
+        .checklist {
+            list-style: none;
+            margin: 1rem 0;
+            padding: 0;
+        }
+
+        .checklist li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0.5rem 0;
+            color: var(--text-secondary);
+        }
+
+        .checklist li::before {
+            content: '✓';
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            background: var(--primary);
+            color: var(--accent);
+            border-radius: 6px;
+            font-size: 0.7rem;
+            flex-shrink: 0;
+        }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            margin-top: 3rem;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .menu-toggle { display: block; }
+
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main {
+                margin-left: 0;
+            }
+
+            .hero h1 { font-size: 2rem; }
+            .hero-stats { gap: 1.5rem; }
+            .hero-stat .stat-num { font-size: 1.5rem; }
+            .content { padding: 2rem 1.2rem 4rem; }
+            .lesson-header h1 { font-size: 1.6rem; }
+            .progress-bar-container { width: 120px; }
+        }
+
+        /* ===== STEP INDICATOR ===== */
+        .steps {
+            counter-reset: step;
+            margin: 1.5rem 0;
+        }
+
+        .step {
+            position: relative;
+            padding-left: 3rem;
+            padding-bottom: 1.5rem;
+            counter-increment: step;
+        }
+
+        .step:last-child { padding-bottom: 0; }
+
+        .step::before {
+            content: counter(step);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 32px;
+            height: 32px;
+            background: var(--gradient-1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .step::after {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 36px;
+            bottom: 0;
+            width: 2px;
+            background: var(--border);
+        }
+
+        .step:last-child::after { display: none; }
+
+        .step h4 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+        }
+
+        .step p {
+            font-size: 0.9rem;
+            margin-bottom: 0;
+        }
+
+        /* ===== INLINE CODE ===== */
+        code:not(pre code) {
+            background: rgba(68, 183, 139, 0.1);
+            color: var(--accent);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+        }
+
+        /* ===== PROJECT PREVIEW ===== */
+        .project-tree {
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.2rem 1.5rem;
+            margin: 1.5rem 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.8;
+        }
+
+        .tree-folder { color: var(--accent); }
+        .tree-file { color: var(--text-secondary); }
+        .tree-py { color: #8be9fd; }
+        .tree-html { color: #f1fa8c; }
+        .tree-css { color: #bd93f9; }
+    </style>
+<script type="text/javascript" nonce="3a0d0b7d65d74d1e8c3c3ad3cb7" src="//local.adguard.org?ts=1776319428348&amp;type=content-script&amp;dmn=djangoasoslari.vercel.app&amp;pth=%2F&amp;app=chrome.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=0"></script>
+<script type="text/javascript" nonce="3a0d0b7d65d74d1e8c3c3ad3cb7" src="//local.adguard.org?ts=1776319428348&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header class="header">
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="header-logo">
+        <div class="logo-icon">🐍</div>
+        <span>Django Darslik</span>
+    </div>
+    <div class="header-progress">
+        <span id="progress-text">0%</span>
+        <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="progress-bar"></div>
+        </div>
+    </div>
+</header>
+
+<!-- ===== SIDEBAR ===== -->
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar-section">
+        <div class="sidebar-section-title">Kirish</div>
+        <a class="sidebar-link active" data-page="home" onclick="showPage('home')">
+            <span class="link-icon">🏠</span> Bosh sahifa
+        </a>
+        <a class="sidebar-link" data-page="lesson1" onclick="showPage('lesson1')">
+            <span class="link-icon">📖</span> Django nima?
+            <span class="link-check" id="check-lesson1"></span>
+        </a>
+    </div>
+
+    <div class="sidebar-section">
+        <div class="sidebar-section-title">Asoslar</div>
+        <a class="sidebar-link" data-page="lesson2" onclick="showPage('lesson2')">
+            <span class="link-icon">⚙️</span> O'rnatish va sozlash
+            <span class="link-check" id="check-lesson2"></span>
+        </a>
+        <a class="sidebar-link" data-page="lesson3" onclick="showPage('lesson3')">
+            <span class="link-icon">🚀</span> Birinchi loyiha
+            <span class="link-check" id="check-lesson3"></span>
+        </a>
+        <a class="sidebar-link" data-page="lesson4" onclick="showPage('lesson4')">
+            <span class="link-icon">📦</span> Ilova (App) yaratish
+            <span class="link-check" id="check-lesson4"></span>
+        </a>
+        <a class="sidebar-link" data-page="lesson5" onclick="showPage('lesson5')">
+            <span class="link-icon">🔀</span> URL Routing
+            <span class="link-check" id="check-lesson5"></span>
+        </a>
+    </div>
+
+    <div class="sidebar-section">
+        <div class="sidebar-section-title">Ma'lumotlar</div>
+        <a class="sidebar-link" data-page="lesson6" onclick="showPage('lesson6')">
+            <span class="link-icon">🗄️</span> Modellar
+            <span class="link-check" id="check-lesson6"></span>
+        </a>
+        <a class="sidebar-link" data-page="lesson7" onclick="showPage('lesson7')">
+            <span class="link-icon">🛡️</span> Admin panel
+            <span class="link-check" id="check-lesson7"></span>
+        </a>
+        <a class="sidebar-link" data-page="lesson8" onclick="showPage('lesson8')">
+            <span class="link-icon">🔍</span> QuerySet & ORM
+            <span class="link-check" id="check-lesson8"></span>
+        </a>
+    </div>
+
+    <div class="sidebar-section">
+        <div class="sidebar-section-title">Interfeys</div>
+        <a class="sidebar-link" data-page="lesson9" onclick="showPage('lesson9')">
+            <span class="link-icon">🎨</span> Shablonlar (Templates)
+            <span class="link-check" id="check-lesson9"></span>
+        </a>
+        <a class="sidebar-link" data-page="lesson10" onclick="showPage('lesson10')">
+            <span class="link-icon">📝</span> Forms (Formalar)
+            <span class="link-check" id="check-lesson10"></span>
+        </a>
+        <a class="sidebar-link" data-page="lesson11" onclick="showPage('lesson11')">
+            <span class="link-icon">👤</span> Foydalanuvchilar
+            <span class="link-check" id="check-lesson11"></span>
+        </a>
+        <a class="sidebar-link" data-page="lesson12" onclick="showPage('lesson12')">
+            <span class="link-icon">🌐</span> REST API
+            <span class="link-check" id="check-lesson12"></span>
+        </a>
+    </div>
+
+    <div class="sidebar-section">
+        <div class="sidebar-section-title">Yakunlash</div>
+        <a class="sidebar-link" data-page="lesson13" onclick="showPage('lesson13')">
+            <span class="link-icon">🚀</span> Deploy (Joylash)
+            <span class="link-check" id="check-lesson13"></span>
+        </a>
+        <a class="sidebar-link" data-page="quiz" onclick="showPage('quiz')">
+            <span class="link-icon">🏆</span> Yakuniy Test
+            <span class="link-badge">YAKUNIY</span>
+        </a>
+    </div>
+</nav>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main class="main">
+
+    <!-- HOME PAGE -->
+    <div class="page active" id="page-home">
+        <div class="hero">
+            <div class="hero-badge">🐍 Python + Django Framework</div>
+            <h1>Django'ni Noldan O'rganing</h1>
+            <p>Interaktiv darslik orqali Django veb-framework'ini amaliyot bilan o'rganing. Har bir darsda kod misollari, terminal simulyatori va quizlar mavjud.</p>
+            <button class="start-btn" onclick="showPage('lesson1')">
+                Darsni boshlash →
+            </button>
+            <div class="hero-stats">
+                <div class="hero-stat">
+                    <div class="stat-num">13</div>
+                    <div class="stat-label">Darslar</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="stat-num">15+</div>
+                    <div class="stat-label">Kod misollari</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="stat-num">10</div>
+                    <div class="stat-label">Quiz savollar</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="content">
+            <h2>📚 Nimalarni o'rganasiz?</h2>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-icon">🏗️</div>
+                    <h4>Loyiha tuzilmasi</h4>
+                    <p>Django loyihasini yaratish va uni tuzishni o'rganing</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🗄️</div>
+                    <h4>Ma'lumotlar bazasi</h4>
+                    <p>Modellar, migratsiyalar va ORM bilan ishlash</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🎨</div>
+                    <h4>Shablonlar</h4>
+                    <p>HTML shablonlar va template engine'dan foydalanish</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">📝</div>
+                    <h4>Formalar</h4>
+                    <p>Foydalanuvchi kiritgan ma'lumotlarni qayta ishlash</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">👤</div>
+                    <h4>Autentifikatsiya</h4>
+                    <p>Login, register va foydalanuvchi boshqaruvi</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🌐</div>
+                    <h4>REST API</h4>
+                    <p>Django REST Framework bilan API yaratish</p>
+                </div>
+            </div>
+
+            <div class="info-box info">
+                <span class="info-box-icon">💡</span>
+                <div class="info-box-content">
+                    <strong>Oldindan bilim</strong>
+                    <p>Bu darslikni boshlashdan oldin Python dasturlash tilining asoslarini bilishingiz kerak. Agar Python'ni bilmasangiz, avval Python asoslarini o'rganib oling.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LESSON 1: Django nima? -->
+    <div class="page" id="page-lesson1">
+        <div class="content">
+            <div class="lesson-header">
+                <div class="lesson-number">📖 Dars 1</div>
+                <h1>Django nima?</h1>
+                <p>Python'ning eng mashhur veb-framework'i haqida umumiy ma'lumot</p>
+                <div class="lesson-meta">
+                    <span class="lesson-meta-item">⏱️ 10 daqiqa</span>
+                    <span class="lesson-meta-item">📊 Boshlang'ich</span>
+                    <span class="lesson-meta-item">🎯 Nazariya</span>
+                </div>
+            </div>
+
+            <h2>🤔 Django deganda nima tushuniladi?</h2>
+            <p><span class="highlight-text">Django</span> — Python tilida yozilgan, yuqori darajadagi veb-framework. U 2005-yilda Adrian Holovaty va Simon Willison tomonidan yaratilgan. Django <strong>"batareykalar bilan birga keladi"</strong> (batteries-included) falsafasiga amal qiladi — ya'ni ko'plab kerakli vositalar framework'ning o'zida mavjud.</p>
+
+            <h2>✨ Django'ning asosiy xususiyatlari</h2>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-icon">🔒</div>
+                    <h4>Xavfsizlik</h4>
+                    <p>SQL injection, XSS, CSRF hujumlardan himoya</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">⚡</div>
+                    <h4>Tezkor ishlab chiqish</h4>
+                    <p>Kam kod yozib, ko'p ish qilish imkoniyati</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">📐</div>
+                    <h4>MVC/MVT arxitektura</h4>
+                    <p>Model-View-Template tuzilmasi</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🗄️</div>
+                    <h4>ORM (Object-Relational Mapping)</h4>
+                    <p>SQL yozmasdan ma'lumotlar bazasi bilan ishlash</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🛡️</div>
+                    <h4>Admin panel</h4>
+                    <p>Avtomatik yaratiladigan boshqaruv paneli</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">📦</div>
+                    <h4>Katta hamjamiyat</h4>
+                    <p>Minglab paketlar va keng qo'llab-quvvatlash</p>
+                </div>
+            </div>
+
+            <h2>🏢 Kimlar Django ishlatadi?</h2>
+            <p>Django dunyodagi eng yirik loyihalarda ishlatiladi:</p>
+            <ul>
+                <li><strong>Instagram</strong> — 1 milliard+ foydalanuvchi</li>
+                <li><strong>Pinterest</strong> — 400+ million foydalanuvchi</li>
+                <li><strong>Disqus</strong> — 150+ million foydalanuvchi</li>
+                <li><strong>Mozilla</strong> — rasmiy veb-sayti</li>
+                <li><strong>Spotify</strong> — veb versiyasi</li>
+                <li><strong>NASA</strong> — rasmiy veb-sayti</li>
+            </ul>
+
+            <div class="info-box tip">
+                <span class="info-box-icon">💡</span>
+                <div class="info-box-content">
+                    <strong>Nima uchun Django?</strong>
+                    <p>Django yirik va murakkab loyihalar uchun ideal. Agar siz tez va xavfsiz veb-ilova yaratmoqchi bo'lsangiz, Django eng yaxshi tanlovlardan biri.</p>
+                </div>
+            </div>
+
+            <h2>🔄 MVT arxitekturasi</h2>
+            <p>Django <strong>MVT (Model-View-Template)</strong> arxitekturasiga amal qiladi:</p>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Qism</th>
+                            <th>Vazifasi</th>
+                            <th>Qayerda joylashgan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Model</strong></td>
+                            <td>Ma'lumotlar bazasi tuzilmasi</td>
+                            <td>models.py</td>
+                        </tr>
+                        <tr>
+                            <td><strong>View</strong></td>
+                            <td>Biznes logika va so'rovlarni qayta ishlash</td>
+                            <td>views.py</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Template</strong></td>
+                            <td>Foydalanuvchiga ko'rsatiladigan sahifa</td>
+                            <td>.html fayllar</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="quiz-container" id="quiz1">
+                <div class="quiz-title">🧠 Tezkor Quiz</div>
+                <div class="quiz-question">Django qaysi dasturlash tilida yozilgan?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz1', 'b')">
+                        <span class="quiz-option-letter">A</span> JavaScript
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz1', 'b')">
+                        <span class="quiz-option-letter">B</span> Python
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz1', 'b')">
+                        <span class="quiz-option-letter">C</span> Ruby
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz1', 'b')">
+                        <span class="quiz-option-letter">D</span> Java
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-quiz1"></div>
+                <button class="quiz-btn" onclick="checkQuiz('quiz1', 'b')" id="btn-quiz1">Tekshirish</button>
+            </div>
+
+            <div class="lesson-nav">
+                <span></span>
+                <button class="nav-btn primary" onclick="showPage('lesson2')">Keyingi dars →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LESSON 2: O'rnatish -->
+    <div class="page" id="page-lesson2">
+        <div class="content">
+            <div class="lesson-header">
+                <div class="lesson-number">⚙️ Dars 2</div>
+                <h1>O'rnatish va Sozlash</h1>
+                <p>Django'ni kompyuteringizga o'rnatish va virtual muhit yaratish</p>
+                <div class="lesson-meta">
+                    <span class="lesson-meta-item">⏱️ 15 daqiqa</span>
+                    <span class="lesson-meta-item">📊 Boshlang'ich</span>
+                    <span class="lesson-meta-item">🔧 Amaliy</span>
+                </div>
+            </div>
+
+            <h2>📋 Talablar</h2>
+            <ul class="checklist">
+                <li>Python 3.8+ o'rnatilgan bo'lishi kerak</li>
+                <li>pip (Python paket menejeri) mavjud bo'lishi kerak</li>
+                <li>Kod muharriri (VS Code, PyCharm va h.k.)</li>
+            </ul>
+
+            <h2>1️⃣ Python o'rnatilganligini tekshirish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Bash / Terminal</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="prompt">$ </span><span class="variable">python</span> <span class="operator">--version</span>
+<span class="comment"># Natija: Python 3.11.4</span>
+
+<span class="prompt">$ </span><span class="variable">pip</span> <span class="operator">--version</span>
+<span class="comment"># Natija: pip 23.2.1</span></pre></div>
+            </div>
+
+            <h2>2️⃣ Virtual muhit (Virtual Environment) yaratish</h2>
+            <p>Har bir Django loyihasi uchun alohida virtual muhit yaratish tavsiya etiladi. Bu loyihalarning bog'liqliklarini bir-biridan ajratib turadi.</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Bash / Terminal</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="comment"># Loyiha papkasini yarating</span>
+<span class="prompt">$ </span><span class="function">mkdir</span> <span class="variable">my_django_project</span>
+<span class="prompt">$ </span><span class="function">cd</span> <span class="variable">my_django_project</span>
+
+<span class="comment"># Virtual muhit yarating</span>
+<span class="prompt">$ </span><span class="variable">python</span> <span class="operator">-m</span> <span class="variable">venv</span> <span class="variable">venv</span>
+
+<span class="comment"># Virtual muhitni faollashtiring</span>
+<span class="comment"># Windows:</span>
+<span class="prompt">$ </span><span class="variable">venv</span><span class="operator">\</span><span class="variable">Scripts</span><span class="operator">\</span><span class="function">activate</span>
+<span class="comment"># macOS / Linux:</span>
+<span class="prompt">$ </span><span class="function">source</span> <span class="variable">venv</span><span class="operator">/</span><span class="variable">bin</span><span class="operator">/</span><span class="function">activate</span></pre></div>
+            </div>
+
+            <div class="info-box warning">
+                <span class="info-box-icon">⚠️</span>
+                <div class="info-box-content">
+                    <strong>Muhim!</strong>
+                    <p>Virtual muhit faollashtirilganida terminalda <code>(venv)</code> yozuvi paydo bo'ladi. Bu sizning virtual muhitda ishlayotganingizni bildiradi.</p>
+                </div>
+            </div>
+
+            <h2>3️⃣ Django o'rnatish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Bash / Terminal</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="comment"># Django'ni o'rnating</span>
+<span class="prompt">$ </span><span class="variable">pip</span> <span class="function">install</span> <span class="variable">django</span>
+
+<span class="comment"># O'rnatilgan versiyani tekshiring</span>
+<span class="prompt">$ </span><span class="variable">python</span> <span class="operator">-m</span> <span class="variable">django</span> <span class="operator">--version</span>
+<span class="comment"># Natija: 5.0.3</span></pre></div>
+            </div>
+
+            <h2>💻 Interaktiv Terminal</h2>
+            <p>Quyidagi terminalda buyruqlarni sinab ko'ring:</p>
+
+            <div class="terminal">
+                <div class="terminal-header">
+                    <div class="terminal-dot red"></div>
+                    <div class="terminal-dot yellow"></div>
+                    <div class="terminal-dot green"></div>
+                    <span class="terminal-title">Terminal — Django o'rnatish</span>
+                </div>
+                <div class="terminal-body" id="terminal1">
+                    <div class="terminal-output info">Virtual muhit yaratish va Django o'rnatish simulyatsiyasi</div>
+                    <div class="terminal-output info">Quyidagi buyruqlarni yozing: <code>python --version</code>, <code>pip install django</code>, <code>django-admin --version</code></div>
+                    <div class="terminal-line" id="terminal-output1"></div>
+                    <div class="terminal-input-line">
+                        <span class="prompt">$ </span>
+                        <input type="text" class="terminal-input" id="terminal-input1" placeholder="Buyruqni yozing..." onkeypress="handleTerminal(event, 'terminal1')">
+                    </div>
+                </div>
+            </div>
+
+            <div class="quiz-container" id="quiz2">
+                <div class="quiz-title">🧠 Tezkor Quiz</div>
+                <div class="quiz-question">Virtual muhit yaratish uchun qaysi buyruq ishlatiladi?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz2', 'c')">
+                        <span class="quiz-option-letter">A</span> django-admin startproject
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz2', 'c')">
+                        <span class="quiz-option-letter">B</span> pip install virtualenv
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz2', 'c')">
+                        <span class="quiz-option-letter">C</span> python -m venv venv
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz2', 'c')">
+                        <span class="quiz-option-letter">D</span> python startvenv
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-quiz2"></div>
+                <button class="quiz-btn" onclick="checkQuiz('quiz2', 'c')" id="btn-quiz2">Tekshirish</button>
+            </div>
+
+            <div class="lesson-nav">
+                <button class="nav-btn" onclick="showPage('lesson1')">← Oldingi dars</button>
+                <button class="nav-btn primary" onclick="showPage('lesson3')">Keyingi dars →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LESSON 3: Birinchi loyiha -->
+    <div class="page" id="page-lesson3">
+        <div class="content">
+            <div class="lesson-header">
+                <div class="lesson-number">🚀 Dars 3</div>
+                <h1>Birinchi Django Loyiha</h1>
+                <p>Django loyihasini yaratish va ishga tushirish</p>
+                <div class="lesson-meta">
+                    <span class="lesson-meta-item">⏱️ 15 daqiqa</span>
+                    <span class="lesson-meta-item">📊 Boshlang'ich</span>
+                    <span class="lesson-meta-item">🔧 Amaliy</span>
+                </div>
+            </div>
+
+            <h2>🏗️ Loyiha yaratish</h2>
+            <p>Django loyihasi — bu bitta veb-sayt yoki ilovaning asosiy tuzilmasi. Loyiha bir nechta ilovalardan (apps) tashkil topishi mumkin.</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Bash / Terminal</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="comment"># Yangi loyiha yarating</span>
+<span class="prompt">$ </span><span class="variable">django-admin</span> <span class="function">startproject</span> <span class="variable">myproject</span>
+
+<span class="comment"># Loyiha papkasiga o'ting</span>
+<span class="prompt">$ </span><span class="function">cd</span> <span class="variable">myproject</span>
+
+<span class="comment"># Serverni ishga tushiring</span>
+<span class="prompt">$ </span><span class="variable">python</span> <span class="variable">manage.py</span> <span class="function">runserver</span>
+<span class="comment"># Natija:</span>
+<span class="comment"># Starting development server at http://127.0.0.1:8000/</span></pre></div>
+            </div>
+
+            <div class="info-box tip">
+                <span class="info-box-icon">🌐</span>
+                <div class="info-box-content">
+                    <strong>Brauzerni oching!</strong>
+                    <p>Server ishga tushgach, brauzeringizda <code>http://127.0.0.1:8000/</code> manzilini oching. Siz Django'ning "Welcome" sahifasini ko'rasiz!</p>
+                </div>
+            </div>
+
+            <h2>📁 Loyiha tuzilmasi</h2>
+            <p>Loyiha yaratilganda quyidagi fayllar avtomatik hosil bo'ladi:</p>
+
+            <div class="project-tree">
+<span class="tree-folder">myproject/</span>
+├── <span class="tree-py">manage.py</span>              <span class="comment"># Loyihani boshqarish skripti</span>
+└── <span class="tree-folder">myproject/</span>
+    ├── <span class="tree-py">__init__.py</span>            <span class="comment"># Paket ekanligini bildiradi</span>
+    ├── <span class="tree-py">asgi.py</span>                <span class="comment"># ASGI server sozlamalari</span>
+    ├── <span class="tree-py">settings.py</span>            <span class="comment"># ⭐ Asosiy sozlamalar</span>
+    ├── <span class="tree-py">urls.py</span>                <span class="comment"># ⭐ URL marshrutlar</span>
+    └── <span class="tree-py">wsgi.py</span>                <span class="comment"># WSGI server sozlamalari</span>
+            </div>
+
+            <h2>⚙️ settings.py ning muhim qismlari</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">myproject/settings.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="comment"># O'rnatilgan ilovalar</span>
+<span class="variable">INSTALLED_APPS</span> <span class="operator">=</span> [
+    <span class="string">'django.contrib.admin'</span>,       <span class="comment"># Admin panel</span>
+    <span class="string">'django.contrib.auth'</span>,        <span class="comment"># Autentifikatsiya</span>
+    <span class="string">'django.contrib.contenttypes'</span>, <span class="comment"># Content types</span>
+    <span class="string">'django.contrib.sessions'</span>,     <span class="comment"># Sessiyalar</span>
+    <span class="string">'django.contrib.messages'</span>,     <span class="comment"># Xabarlar</span>
+    <span class="string">'django.contrib.staticfiles'</span>,  <span class="comment"># Statik fayllar</span>
+]
+
+<span class="comment"># Ma'lumotlar bazasi</span>
+<span class="variable">DATABASES</span> <span class="operator">=</span> {
+    <span class="string">'default'</span>: {
+        <span class="string">'ENGINE'</span>: <span class="string">'django.db.backends.sqlite3'</span>,
+        <span class="string">'NAME'</span>: <span class="variable">BASE_DIR</span> <span class="operator">/</span> <span class="string">'db.sqlite3'</span>,
+    }
+}</pre></div>
+            </div>
+
+            <h2>🗄️ Migratsiyalarni bajarish</h2>
+            <p>Django'ning ichki ma'lumotlar bazasi jadvallarini yaratish uchun migratsiya buyrug'ini bajarish kerak:</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Bash / Terminal</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="comment"># Migratsiyalarni bajarish</span>
+<span class="prompt">$ </span><span class="variable">python</span> <span class="variable">manage.py</span> <span class="function">migrate</span>
+
+<span class="comment"># Natija:</span>
+<span class="comment"># Operations to perform:</span>
+<span class="comment">#   Apply all migrations: admin, auth, contenttypes, sessions</span>
+<span class="comment"># Running migrations:</span>
+<span class="comment">#   Applying contenttypes.0001_initial... OK</span>
+<span class="comment">#   Applying auth.0001_initial... OK</span>
+<span class="comment">#   Applying admin.0001_initial... OK</span>
+<span class="comment">#   Applying sessions.0001_initial... OK</span></pre></div>
+            </div>
+
+            <div class="quiz-container" id="quiz3">
+                <div class="quiz-title">🧠 Tezkor Quiz</div>
+                <div class="quiz-question">Django serverini ishga tushirish uchun qaysi buyruq ishlatiladi?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz3', 'b')">
+                        <span class="quiz-option-letter">A</span> python startserver
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz3', 'b')">
+                        <span class="quiz-option-letter">B</span> python manage.py runserver
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz3', 'b')">
+                        <span class="quiz-option-letter">C</span> django run
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz3', 'b')">
+                        <span class="quiz-option-letter">D</span> python django-server
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-quiz3"></div>
+                <button class="quiz-btn" onclick="checkQuiz('quiz3', 'b')" id="btn-quiz3">Tekshirish</button>
+            </div>
+
+            <div class="lesson-nav">
+                <button class="nav-btn" onclick="showPage('lesson2')">← Oldingi dars</button>
+                <button class="nav-btn primary" onclick="showPage('lesson4')">Keyingi dars →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LESSON 4: App yaratish -->
+    <div class="page" id="page-lesson4">
+        <div class="content">
+            <div class="lesson-header">
+                <div class="lesson-number">📦 Dars 4</div>
+                <h1>Ilova (App) Yaratish</h1>
+                <p>Django ilovasini yaratish va loyihaga qo'shish</p>
+                <div class="lesson-meta">
+                    <span class="lesson-meta-item">⏱️ 12 daqiqa</span>
+                    <span class="lesson-meta-item">📊 Boshlang'ich</span>
+                    <span class="lesson-meta-item">🔧 Amaliy</span>
+                </div>
+            </div>
+
+            <h2>📦 Loyiha vs Ilova</h2>
+            <p>Django'da <strong>loyiha (project)</strong> va <strong>ilova (app)</strong> tushunchalari farq qiladi:</p>
+
+            <div class="info-box info">
+                <span class="info-box-icon">📌</span>
+                <div class="info-box-content">
+                    <strong>Farq</strong>
+                    <p><strong>Loyiha</strong> — bu butun veb-sayt. <strong>Ilova</strong> — loyiha ichidagi alohida funksiya (masalan, blog, do'kon, foydalanuvchilar). Bir loyihada ko'plab ilovalar bo'lishi mumkin.</p>
+                </div>
+            </div>
+
+            <h2>🛠️ Ilova yaratish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Bash / Terminal</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="comment"># "blog" nomli ilova yarating</span>
+<span class="prompt">$ </span><span class="variable">python</span> <span class="variable">manage.py</span> <span class="function">startapp</span> <span class="variable">blog</span></pre></div>
+            </div>
+
+            <p>Ilova yaratilganda quyidagi fayllar hosil bo'ladi:</p>
+
+            <div class="project-tree">
+<span class="tree-folder">blog/</span>
+├── <span class="tree-py">__init__.py</span>
+├── <span class="tree-py">admin.py</span>          <span class="comment"># Admin panel sozlamalari</span>
+├── <span class="tree-py">apps.py</span>           <span class="comment"># Ilova konfiguratsiyasi</span>
+├── <span class="tree-py">models.py</span>         <span class="comment"># ⭐ Ma'lumotlar modellari</span>
+├── <span class="tree-py">tests.py</span>          <span class="comment"># Testlar</span>
+└── <span class="tree-py">views.py</span>          <span class="comment"># ⭐ Ko'rinishlar (Views)</span>
+            </div>
+
+            <h2>📝 Ilovani ro'yxatga olish</h2>
+            <p>Ilovani yaratgandan so'ng, uni <code>settings.py</code> faylida ro'yxatga olish kerak:</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">myproject/settings.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="variable">INSTALLED_APPS</span> <span class="operator">=</span> [
+    <span class="string">'django.contrib.admin'</span>,
+    <span class="string">'django.contrib.auth'</span>,
+    <span class="string">'django.contrib.contenttypes'</span>,
+    <span class="string">'django.contrib.sessions'</span>,
+    <span class="string">'django.contrib.messages'</span>,
+    <span class="string">'django.contrib.staticfiles'</span>,
+    <span class="string">'blog'</span>,  <span class="comment"># ⭐ Yangi ilovani qo'shing</span>
+]</pre></div>
+            </div>
+
+            <h2>👋 Birinchi View (Ko'rinish)</h2>
+            <p>Endi <code>views.py</code> faylida birinchi funksiyamizni yozamiz:</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/views.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">django.http</span> <span class="keyword">import</span> <span class="class-name">HttpResponse</span>
+
+<span class="keyword">def</span> <span class="function">home</span>(<span class="variable">request</span>):
+    <span class="string">"""Bosh sahifa"""</span>
+    <span class="keyword">return</span> <span class="class-name">HttpResponse</span>(<span class="string">"Salom, Django! 🐍"</span>)</pre></div>
+            </div>
+
+            <div class="info-box tip">
+                <span class="info-box-icon">💡</span>
+                <div class="info-box-content">
+                    <strong>HttpResponse nima?</strong>
+                    <p><code>HttpResponse</code> — bu brauzerga qaytariladigan HTTP javob. Oddiy matn, HTML yoki boshqa ma'lumotlar bo'lishi mumkin.</p>
+                </div>
+            </div>
+
+            <div class="quiz-container" id="quiz4">
+                <div class="quiz-title">🧠 Tezkor Quiz</div>
+                <div class="quiz-question">Yangi ilova yaratish uchun qaysi buyruq ishlatiladi?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz4', 'c')">
+                        <span class="quiz-option-letter">A</span> django-admin createapp blog
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz4', 'c')">
+                        <span class="quiz-option-letter">B</span> python manage.py newapp blog
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz4', 'c')">
+                        <span class="quiz-option-letter">C</span> python manage.py startapp blog
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz4', 'c')">
+                        <span class="quiz-option-letter">D</span> django startapp blog
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-quiz4"></div>
+                <button class="quiz-btn" onclick="checkQuiz('quiz4', 'c')" id="btn-quiz4">Tekshirish</button>
+            </div>
+
+            <div class="lesson-nav">
+                <button class="nav-btn" onclick="showPage('lesson3')">← Oldingi dars</button>
+                <button class="nav-btn primary" onclick="showPage('lesson5')">Keyingi dars →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LESSON 5: URL Routing -->
+    <div class="page" id="page-lesson5">
+        <div class="content">
+            <div class="lesson-header">
+                <div class="lesson-number">🔀 Dars 5</div>
+                <h1>URL Routing</h1>
+                <p>URL manzillarni ko'rinishlar (views) bilan bog'lash</p>
+                <div class="lesson-meta">
+                    <span class="lesson-meta-item">⏱️ 15 daqiqa</span>
+                    <span class="lesson-meta-item">📊 Boshlang'ich</span>
+                    <span class="lesson-meta-item">🔧 Amaliy</span>
+                </div>
+            </div>
+
+            <h2>🔗 URL Routing nima?</h2>
+            <p>URL routing — bu foydalanuvchi brauzerga yozgan manzilni (masalan, <code>/blog/</code>) Django'ning qaysi view funksiyasiga yo'naltirishini belgilash jarayoni.</p>
+
+            <h2>1️⃣ Loyiha darajasidagi URL</h2>
+            <p>Asosiy <code>urls.py</code> faylida ilova URL'larini yo'naltiramiz:</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">myproject/urls.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">django.contrib</span> <span class="keyword">import</span> <span class="variable">admin</span>
+<span class="keyword">from</span> <span class="variable">django.urls</span> <span class="keyword">import</span> <span class="variable">path</span>, <span class="function">include</span>
+
+<span class="variable">urlpatterns</span> <span class="operator">=</span> [
+    <span class="function">path</span>(<span class="string">'admin/'</span>, <span class="variable">admin.site.urls</span>),
+    <span class="function">path</span>(<span class="string">''</span>, <span class="function">include</span>(<span class="string">'blog.urls'</span>)),  <span class="comment"># Blog ilovasiga yo'naltirish</span>
+]</pre></div>
+            </div>
+
+            <h2>2️⃣ Ilova darajasidagi URL</h2>
+            <p>Endi <code>blog</code> ilovasi ichida yangi <code>urls.py</code> fayli yaratamiz:</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/urls.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">django.urls</span> <span class="keyword">import</span> <span class="variable">path</span>
+<span class="keyword">from</span> <span class="operator">.</span> <span class="keyword">import</span> <span class="variable">views</span>
+
+<span class="variable">urlpatterns</span> <span class="operator">=</span> [
+    <span class="function">path</span>(<span class="string">''</span>, <span class="variable">views.home</span>, <span class="variable">name</span><span class="operator">=</span><span class="string">'home'</span>),
+    <span class="function">path</span>(<span class="string">'about/'</span>, <span class="variable">views.about</span>, <span class="variable">name</span><span class="operator">=</span><span class="string">'about'</span>),
+]</pre></div>
+            </div>
+
+            <h2>📊 path() funksiyasi</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parametr</th>
+                            <th>Tavsif</th>
+                            <th>Misol</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>route</code></td>
+                            <td>URL manzili</td>
+                            <td><code>'blog/&lt;int:id&gt;/'</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>view</code></td>
+                            <td>View funksiyasi</td>
+                            <td><code>views.post_detail</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>name</code></td>
+                            <td>URL nomi (template'da ishlatish uchun)</td>
+                            <td><code>name='post_detail'</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2>🔢 Dinamik URL parametrlar</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/urls.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="variable">urlpatterns</span> <span class="operator">=</span> [
+    <span class="function">path</span>(<span class="string">'post/&lt;int:post_id&gt;/'</span>, <span class="variable">views.post_detail</span>, <span class="variable">name</span><span class="operator">=</span><span class="string">'post_detail'</span>),
+    <span class="function">path</span>(<span class="string">'user/&lt;str:username&gt;/'</span>, <span class="variable">views.user_profile</span>, <span class="variable">name</span><span class="operator">=</span><span class="string">'profile'</span>),
+    <span class="function">path</span>(<span class="string">'year/&lt;int:year&gt;/&lt;slug:slug&gt;/'</span>, <span class="variable">views.article</span>, <span class="variable">name</span><span class="operator">=</span><span class="string">'article'</span>),
+]</pre></div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/views.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">django.http</span> <span class="keyword">import</span> <span class="class-name">HttpResponse</span>
+
+<span class="keyword">def</span> <span class="function">post_detail</span>(<span class="variable">request</span>, <span class="variable">post_id</span>):
+    <span class="keyword">return</span> <span class="class-name">HttpResponse</span>(<span class="string">f"Post ID: <span class="operator">{</span><span class="variable">post_id</span><span class="operator">}</span>"</span>)
+
+<span class="keyword">def</span> <span class="function">user_profile</span>(<span class="variable">request</span>, <span class="variable">username</span>):
+    <span class="keyword">return</span> <span class="class-name">HttpResponse</span>(<span class="string">f"Foydalanuvchi: <span class="operator">{</span><span class="variable">username</span><span class="operator">}</span>"</span>)</pre></div>
+            </div>
+
+            <div class="quiz-container" id="quiz5">
+                <div class="quiz-title">🧠 Tezkor Quiz</div>
+                <div class="quiz-question">URL manzilida butun son parametrini qanday belgilash kerak?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz5', 'b')">
+                        <span class="quiz-option-letter">A</span> &lt;str:id&gt;
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz5', 'b')">
+                        <span class="quiz-option-letter">B</span> &lt;int:id&gt;
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz5', 'b')">
+                        <span class="quiz-option-letter">C</span> &lt;num:id&gt;
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz5', 'b')">
+                        <span class="quiz-option-letter">D</span> &lt;integer:id&gt;
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-quiz5"></div>
+                <button class="quiz-btn" onclick="checkQuiz('quiz5', 'b')" id="btn-quiz5">Tekshirish</button>
+            </div>
+
+            <div class="lesson-nav">
+                <button class="nav-btn" onclick="showPage('lesson4')">← Oldingi dars</button>
+                <button class="nav-btn primary" onclick="showPage('lesson6')">Keyingi dars →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LESSON 6: Modellar -->
+    <div class="page" id="page-lesson6">
+        <div class="content">
+            <div class="lesson-header">
+                <div class="lesson-number">🗄️ Dars 6</div>
+                <h1>Modellar (Models)</h1>
+                <p>Ma'lumotlar bazasi modellarini yaratish va migratsiyalar</p>
+                <div class="lesson-meta">
+                    <span class="lesson-meta-item">⏱️ 20 daqiqa</span>
+                    <span class="lesson-meta-item">📊 O'rta</span>
+                    <span class="lesson-meta-item">🔧 Amaliy</span>
+                </div>
+            </div>
+
+            <h2>📐 Model nima?</h2>
+            <p>Model — bu ma'lumotlar bazasi jadvalining Python'dagi ko'rinishi. Har bir model <code>django.db.models.Model</code> sinfidan meros oladi.</p>
+
+            <h2>📝 Blog modeli yaratish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/models.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">django.db</span> <span class="keyword">import</span> <span class="variable">models</span>
+<span class="keyword">from</span> <span class="variable">django.contrib.auth.models</span> <span class="keyword">import</span> <span class="class-name">User</span>
+
+<span class="keyword">class</span> <span class="class-name">Post</span>(<span class="variable">models.Model</span>):
+    <span class="string">"""Blog posti modeli"""</span>
+
+    <span class="variable">title</span> <span class="operator">=</span> <span class="variable">models</span>.<span class="class-name">CharField</span>(<span class="variable">max_length</span><span class="operator">=</span><span class="number">200</span>)
+    <span class="variable">slug</span> <span class="operator">=</span> <span class="variable">models</span>.<span class="class-name">SlugField</span>(<span class="variable">unique</span><span class="operator">=</span><span class="builtin">True</span>)
+    <span class="variable">content</span> <span class="operator">=</span> <span class="variable">models</span>.<span class="class-name">TextField</span>()
+    <span class="variable">author</span> <span class="operator">=</span> <span class="variable">models</span>.<span class="class-name">ForeignKey</span>(<span class="class-name">User</span>, <span class="variable">on_delete</span><span class="operator">=</span><span class="variable">models.CASCADE</span>)
+    <span class="variable">created_at</span> <span class="operator">=</span> <span class="variable">models</span>.<span class="class-name">DateTimeField</span>(<span class="variable">auto_now_add</span><span class="operator">=</span><span class="builtin">True</span>)
+    <span class="variable">updated_at</span> <span class="operator">=</span> <span class="variable">models</span>.<span class="class-name">DateTimeField</span>(<span class="variable">auto_now</span><span class="operator">=</span><span class="builtin">True</span>)
+    <span class="variable">is_published</span> <span class="operator">=</span> <span class="variable">models</span>.<span class="class-name">BooleanField</span>(<span class="variable">default</span><span class="operator">=</span><span class="builtin">False</span>)
+
+    <span class="keyword">class</span> <span class="class-name">Meta</span>:
+        <span class="variable">ordering</span> <span class="operator">=</span> [<span class="string">'-created_at'</span>]
+        <span class="variable">verbose_name</span> <span class="operator">=</span> <span class="string">'Blog Posti'</span>
+        <span class="variable">verbose_name_plural</span> <span class="operator">=</span> <span class="string">'Blog Postlari'</span>
+
+    <span class="keyword">def</span> <span class="function">__str__</span>(<span class="variable">self</span>):
+        <span class="keyword">return</span> <span class="variable">self</span>.<span class="variable">title</span></pre></div>
+            </div>
+
+            <h2>🏗️ Asosiy Field turlari</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Field turi</th>
+                            <th>Tavsif</th>
+                            <th>Misol</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code>CharField</code></td><td>Qisqa matn</td><td>title, name</td></tr>
+                        <tr><td><code>TextField</code></td><td>Uzun matn</td><td>content, description</td></tr>
+                        <tr><td><code>IntegerField</code></td><td>Butun son</td><td>age, count</td></tr>
+                        <tr><td><code>BooleanField</code></td><td>True/False</td><td>is_active, is_published</td></tr>
+                        <tr><td><code>DateTimeField</code></td><td>Sana va vaqt</td><td>created_at</td></tr>
+                        <tr><td><code>ForeignKey</code></td><td>Birga-ko'p bog'lanish</td><td>author, category</td></tr>
+                        <tr><td><code>ManyToManyField</code></td><td>Ko'p-ko'p bog'lanish</td><td>tags</td></tr>
+                        <tr><td><code>ImageField</code></td><td>Rasm fayli</td><td>avatar, photo</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2>🔄 Migratsiyalar</h2>
+            <p>Model yaratgandan so'ng, uni ma'lumotlar bazasiga qo'shish uchun migratsiyalar bajarish kerak:</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Bash / Terminal</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="comment"># 1. Migratsiya faylini yarating</span>
+<span class="prompt">$ </span><span class="variable">python</span> <span class="variable">manage.py</span> <span class="function">makemigrations</span>
+<span class="comment"># Migrations for 'blog':</span>
+<span class="comment">#   blog/migrations/0001_initial.py</span>
+
+<span class="comment"># 2. Migratsiyani ma'lumotlar bazasiga qo'llang</span>
+<span class="prompt">$ </span><span class="variable">python</span> <span class="variable">manage.py</span> <span class="function">migrate</span>
+<span class="comment"># Operations to perform:</span>
+<span class="comment">#   Apply all migrations: admin, auth, blog, contenttypes, sessions</span>
+<span class="comment"># Running migrations:</span>
+<span class="comment">#   Applying blog.0001_initial... OK</span></pre></div>
+            </div>
+
+            <div class="info-box danger">
+                <span class="info-box-icon">🚨</span>
+                <div class="info-box-content">
+                    <strong>Eslatma!</strong>
+                    <p>Modelni o'zgartirganingizda har safar <code>makemigrations</code> va <code>migrate</code> buyruqlarini bajarishingiz kerak. Aks holda o'zgarishlar ma'lumotlar bazasiga qo'shilmaydi.</p>
+                </div>
+            </div>
+
+            <div class="quiz-container" id="quiz6">
+                <div class="quiz-title">🧠 Tezkor Quiz</div>
+                <div class="quiz-question">Model o'zgarishlarini ma'lumotlar bazasiga qo'shish uchun qaysi buyruq ishlatiladi?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz6', 'c')">
+                        <span class="quiz-option-letter">A</span> python manage.py save
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz6', 'c')">
+                        <span class="quiz-option-letter">B</span> python manage.py create
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz6', 'c')">
+                        <span class="quiz-option-letter">C</span> python manage.py migrate
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz6', 'c')">
+                        <span class="quiz-option-letter">D</span> python manage.py update
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-quiz6"></div>
+                <button class="quiz-btn" onclick="checkQuiz('quiz6', 'c')" id="btn-quiz6">Tekshirish</button>
+            </div>
+
+            <div class="lesson-nav">
+                <button class="nav-btn" onclick="showPage('lesson5')">← Oldingi dars</button>
+                <button class="nav-btn primary" onclick="showPage('lesson7')">Keyingi dars →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LESSON 7: Admin Panel -->
+    <div class="page" id="page-lesson7">
+        <div class="content">
+            <div class="lesson-header">
+                <div class="lesson-number">🛡️ Dars 7</div>
+                <h1>Admin Panel</h1>
+                <p>Django admin panelini sozlash va modellarini qo'shish</p>
+                <div class="lesson-meta">
+                    <span class="lesson-meta-item">⏱️ 10 daqiqa</span>
+                    <span class="lesson-meta-item">📊 Boshlang'ich</span>
+                    <span class="lesson-meta-item">🔧 Amaliy</span>
+                </div>
+            </div>
+
+            <h2>👤 Superuser yaratish</h2>
+            <p>Admin panelga kirish uchun superuser (administrator) yaratish kerak:</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Bash / Terminal</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="prompt">$ </span><span class="variable">python</span> <span class="variable">manage.py</span> <span class="function">createsuperuser</span>
+<span class="comment"># Username: admin</span>
+<span class="comment"># Email: admin@example.com</span>
+<span class="comment"># Password: ********</span>
+<span class="comment"># Superuser created successfully.</span></pre></div>
+            </div>
+
+            <p>Endi <code>http://127.0.0.1:8000/admin/</code> manziliga kirib, admin panelga kiring.</p>
+
+            <h2>📋 Modelni admin panelga qo'shish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/admin.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">django.contrib</span> <span class="keyword">import</span> <span class="variable">admin</span>
+<span class="keyword">from</span> <span class="operator">.</span><span class="variable">models</span> <span class="keyword">import</span> <span class="class-name">Post</span>
+
+<span class="decorator">@admin.register</span>(<span class="class-name">Post</span>)
+<span class="keyword">class</span> <span class="class-name">PostAdmin</span>(<span class="variable">admin.ModelAdmin</span>):
+    <span class="variable">list_display</span> <span class="operator">=</span> [<span class="string">'title'</span>, <span class="string">'author'</span>, <span class="string">'created_at'</span>, <span class="string">'is_published'</span>]
+    <span class="variable">list_filter</span> <span class="operator">=</span> [<span class="string">'is_published'</span>, <span class="string">'created_at'</span>]
+    <span class="variable">search_fields</span> <span class="operator">=</span> [<span class="string">'title'</span>, <span class="string">'content'</span>]
+    <span class="variable">prepopulated_fields</span> <span class="operator">=</span> {<span class="string">'slug'</span>: [<span class="string">'title'</span>]}
+    <span class="variable">list_per_page</span> <span class="operator">=</span> <span class="number">20</span></pre></div>
+            </div>
+
+            <h2>⚙️ Admin sozlamalari tushuntirish</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr><th>Parametr</th><th>Vazifasi</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code>list_display</code></td><td>Ro'yxatda ko'rsatiladigan ustunlar</td></tr>
+                        <tr><td><code>list_filter</code></td><td>O'ng tomondagi filtr paneli</td></tr>
+                        <tr><td><code>search_fields</code></td><td>Qidiruv maydoni</td></tr>
+                        <tr><td><code>prepopulated_fields</code></td><td>Slug avtomatik to'ldiriladi</td></tr>
+                        <tr><td><code>list_per_page</code></td><td>Har sahifadagi elementlar soni</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="info-box tip">
+                <span class="info-box-icon">💡</span>
+                <div class="info-box-content">
+                    <strong>Admin panel juda kuchli!</strong>
+                    <p>Django admin paneli bilan ma'lumotlarni qo'shish, tahrirlash, o'chirish va qidirish juda oson. Bu real loyihalarda katta vaqt tejaydi.</p>
+                </div>
+            </div>
+
+            <div class="quiz-container" id="quiz7">
+                <div class="quiz-title">🧠 Tezkor Quiz</div>
+                <div class="quiz-question">Superuser yaratish uchun qaysi buyruq ishlatiladi?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz7', 'b')">
+                        <span class="quiz-option-letter">A</span> python manage.py createadmin
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz7', 'b')">
+                        <span class="quiz-option-letter">B</span> python manage.py createsuperuser
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz7', 'b')">
+                        <span class="quiz-option-letter">C</span> python manage.py newadmin
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz7', 'b')">
+                        <span class="quiz-option-letter">D</span> django-admin createsuperuser
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-quiz7"></div>
+                <button class="quiz-btn" onclick="checkQuiz('quiz7', 'b')" id="btn-quiz7">Tekshirish</button>
+            </div>
+
+            <div class="lesson-nav">
+                <button class="nav-btn" onclick="showPage('lesson6')">← Oldingi dars</button>
+                <button class="nav-btn primary" onclick="showPage('lesson8')">Keyingi dars →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LESSON 8: QuerySet & ORM -->
+    <div class="page" id="page-lesson8">
+        <div class="content">
+            <div class="lesson-header">
+                <div class="lesson-number">🔍 Dars 8</div>
+                <h1>QuerySet va ORM</h1>
+                <p>Ma'lumotlar bazasi bilan ishlash — qidirish, filtrlash, qo'shish</p>
+                <div class="lesson-meta">
+                    <span class="lesson-meta-item">⏱️ 20 daqiqa</span>
+                    <span class="lesson-meta-item">📊 O'rta</span>
+                    <span class="lesson-meta-item">🔧 Amaliy</span>
+                </div>
+            </div>
+
+            <h2>🗃️ ORM nima?</h2>
+            <p>ORM (Object-Relational Mapping) — SQL yozmasdan Python kod orqali ma'lumotlar bazasi bilan ishlash imkonini beradi.</p>
+
+            <h2>📝 Ma'lumot qo'shish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">Python Shell / views.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">blog.models</span> <span class="keyword">import</span> <span class="class-name">Post</span>
+<span class="keyword">from</span> <span class="variable">django.contrib.auth.models</span> <span class="keyword">import</span> <span class="class-name">User</span>
+
+<span class="comment"># Yangi post yaratish</span>
+<span class="variable">user</span> <span class="operator">=</span> <span class="class-name">User</span>.<span class="function">objects</span>.<span class="function">get</span>(<span class="variable">username</span><span class="operator">=</span><span class="string">'admin'</span>)
+
+<span class="variable">post</span> <span class="operator">=</span> <span class="class-name">Post</span>.<span class="function">objects</span>.<span class="function">create</span>(
+    <span class="variable">title</span><span class="operator">=</span><span class="string">'Django darsligi'</span>,
+    <span class="variable">slug</span><span class="operator">=</span><span class="string">'django-darsligi'</span>,
+    <span class="variable">content</span><span class="operator">=</span><span class="string">'Django o\'rganish juda qiziq!'</span>,
+    <span class="variable">author</span><span class="operator">=</span><span class="variable">user</span>,
+    <span class="variable">is_published</span><span class="operator">=</span><span class="builtin">True</span>
+)</pre></div>
+            </div>
+
+            <h2>🔍 QuerySet metodlari</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">Python Shell / views.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="comment"># Barcha postlarni olish</span>
+<span class="variable">posts</span> <span class="operator">=</span> <span class="class-name">Post</span>.<span class="function">objects</span>.<span class="function">all</span>()
+
+<span class="comment"># Filtrlash</span>
+<span class="variable">published</span> <span class="operator">=</span> <span class="class-name">Post</span>.<span class="function">objects</span>.<span class="function">filter</span>(<span class="variable">is_published</span><span class="operator">=</span><span class="builtin">True</span>)
+
+<span class="comment"># Bitta ob'ekt olish</span>
+<span class="variable">post</span> <span class="operator">=</span> <span class="class-name">Post</span>.<span class="function">objects</span>.<span class="function">get</span>(<span class="variable">slug</span><span class="operator">=</span><span class="string">'django-darsligi'</span>)
+
+<span class="comment"># Saralash</span>
+<span class="variable">newest</span> <span class="operator">=</span> <span class="class-name">Post</span>.<span class="function">objects</span>.<span class="function">order_by</span>(<span class="string">'-created_at'</span>)
+
+<span class="comment"># Qidirish</span>
+<span class="variable">search</span> <span class="operator">=</span> <span class="class-name">Post</span>.<span class="function">objects</span>.<span class="function">filter</span>(<span class="variable">title__contains</span><span class="operator">=</span><span class="string">'Django'</span>)
+
+<span class="comment"># Sonini olish</span>
+<span class="variable">count</span> <span class="operator">=</span> <span class="class-name">Post</span>.<span class="function">objects</span>.<span class="function">count</span>()
+
+<span class="comment"># O'chirish</span>
+<span class="variable">post</span>.<span class="function">delete</span>()</pre></div>
+            </div>
+
+            <h2>🔗 Lookups (Qidiruv turlari)</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr><th>Lookup</th><th>SQL tengdoshi</th><th>Misol</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code>__exact</code></td><td>=</td><td><code>title__exact='Django'</code></td></tr>
+                        <tr><td><code>__contains</code></td><td>LIKE '%Django%'</td><td><code>title__contains='Django'</code></td></tr>
+                        <tr><td><code>__startswith</code></td><td>LIKE 'Django%'</td><td><code>title__startswith='Django'</code></td></tr>
+                        <tr><td><code>__gt</code></td><td>></td><td><code>age__gt=18</code></td></tr>
+                        <tr><td><code>__lt</code></td><td><</td><td><code>age__lt=60</code></td></tr>
+                        <tr><td><code>__in</code></td><td>IN</td><td><code>id__in=[1,2,3]</code></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2>🐍 Python Shell'da sinab ko'rish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Bash / Terminal</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="comment"># Django shell'ni ochish</span>
+<span class="prompt">$ </span><span class="variable">python</span> <span class="variable">manage.py</span> <span class="function">shell</span>
+<span class="comment"># Python 3.11.4 (Django 5.0.3)</span>
+<span class="comment"># >>></span></pre></div>
+            </div>
+
+            <div class="quiz-container" id="quiz8">
+                <div class="quiz-title">🧠 Tezkor Quiz</div>
+                <div class="quiz-question">Barcha ob'ektlarni olish uchun qaysi metod ishlatiladi?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz8', 'a')">
+                        <span class="quiz-option-letter">A</span> .all()
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz8', 'a')">
+                        <span class="quiz-option-letter">B</span> .get_all()
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz8', 'a')">
+                        <span class="quiz-option-letter">C</span> .fetch()
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz8', 'a')">
+                        <span class="quiz-option-letter">D</span> .find()
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-quiz8"></div>
+                <button class="quiz-btn" onclick="checkQuiz('quiz8', 'a')" id="btn-quiz8">Tekshirish</button>
+            </div>
+
+            <div class="lesson-nav">
+                <button class="nav-btn" onclick="showPage('lesson7')">← Oldingi dars</button>
+                <button class="nav-btn primary" onclick="showPage('lesson9')">Keyingi dars →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LESSON 9: Templates -->
+    <div class="page" id="page-lesson9">
+        <div class="content">
+            <div class="lesson-header">
+                <div class="lesson-number">🎨 Dars 9</div>
+                <h1>Shablonlar (Templates)</h1>
+                <p>HTML shablonlar va Django Template Language (DTL)</p>
+                <div class="lesson-meta">
+                    <span class="lesson-meta-item">⏱️ 20 daqiqa</span>
+                    <span class="lesson-meta-item">📊 O'rta</span>
+                    <span class="lesson-meta-item">🔧 Amaliy</span>
+                </div>
+            </div>
+
+            <h2>📁 Template papkasi</h2>
+            <p>Loyiha papkasida <code>templates</code> papkasini yarating va <code>settings.py</code> da uni ko'rsating:</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">myproject/settings.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">import</span> <span class="variable">os</span>
+<span class="keyword">from</span> <span class="variable">pathlib</span> <span class="keyword">import</span> <span class="class-name">Path</span>
+
+<span class="variable">BASE_DIR</span> <span class="operator">=</span> <span class="class-name">Path</span>(<span class="variable">__file__</span>).<span class="variable">resolve</span>().<span class="variable">parent</span>.<span class="variable">parent</span>
+
+<span class="variable">TEMPLATES</span> <span class="operator">=</span> [{
+    <span class="string">'BACKEND'</span>: <span class="string">'django.template.backends.django.DjangoTemplates'</span>,
+    <span class="string">'DIRS'</span>: [<span class="variable">BASE_DIR</span> <span class="operator">/</span> <span class="string">'templates'</span>],  <span class="comment"># ⭐ Template papkasi</span>
+    <span class="string">'APP_DIRS'</span>: <span class="builtin">True</span>,
+    <span class="string">'OPTIONS'</span>: {
+        <span class="string">'context_processors'</span>: [
+            <span class="string">'django.template.context_processors.debug'</span>,
+            <span class="string">'django.template.context_processors.request'</span>,
+            <span class="string">'django.contrib.auth.context_processors.auth'</span>,
+            <span class="string">'django.contrib.messages.context_processors.messages'</span>,
+        ],
+    },
+}]</pre></div>
+            </div>
+
+            <h2>📄 Birinchi Template</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">HTML + Django</span>
+                    <span class="code-filename">templates/blog/post_list.html</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="tag">&lt;!DOCTYPE html&gt;</span>
+<span class="tag">&lt;html</span> <span class="attr">lang</span>=<span class="value">"uz"</span><span class="tag">&gt;</span>
+<span class="tag">&lt;head&gt;</span>
+    <span class="tag">&lt;title&gt;</span>Blog Postlari<span class="tag">&lt;/title&gt;</span>
+<span class="tag">&lt;/head&gt;</span>
+<span class="tag">&lt;body&gt;</span>
+    <span class="tag">&lt;h1&gt;</span>Barcha Postlar<span class="tag">&lt;/h1&gt;</span>
+
+    <span class="tag">{% for post in posts %}</span>
+        <span class="tag">&lt;article&gt;</span>
+            <span class="tag">&lt;h2&gt;</span><span class="tag">{{</span> <span class="variable">post.title</span> <span class="tag">}}</span><span class="tag">&lt;/h2&gt;</span>
+            <span class="tag">&lt;p&gt;</span><span class="tag">{{</span> <span class="variable">post.content</span><span class="operator">|truncatewords:30</span> <span class="tag">}}</span><span class="tag">&lt;/p&gt;</span>
+            <span class="tag">&lt;small&gt;</span>Muallif: <span class="tag">{{</span> <span class="variable">post.author</span> <span class="tag">}}</span><span class="tag">&lt;/small&gt;</span>
+        <span class="tag">&lt;/article&gt;</span>
+    <span class="tag">{% empty %}</span>
+        <span class="tag">&lt;p&gt;</span>Postlar topilmadi.<span class="tag">&lt;/p&gt;</span>
+    <span class="tag">{% endfor %}</span>
+
+<span class="tag">&lt;/body&gt;</span>
+<span class="tag">&lt;/html&gt;</span></pre></div>
+            </div>
+
+            <h2>🔗 View'dan Template'ga ma'lumot yuborish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/views.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">django.shortcuts</span> <span class="keyword">import</span> <span class="function">render</span>
+<span class="keyword">from</span> <span class="operator">.</span><span class="variable">models</span> <span class="keyword">import</span> <span class="class-name">Post</span>
+
+<span class="keyword">def</span> <span class="function">post_list</span>(<span class="variable">request</span>):
+    <span class="variable">posts</span> <span class="operator">=</span> <span class="class-name">Post</span>.<span class="function">objects</span>.<span class="function">filter</span>(<span class="variable">is_published</span><span class="operator">=</span><span class="builtin">True</span>)
+    <span class="keyword">return</span> <span class="function">render</span>(<span class="variable">request</span>, <span class="string">'blog/post_list.html'</span>, {
+        <span class="string">'posts'</span>: <span class="variable">posts</span>,
+    })</pre></div>
+            </div>
+
+            <h2>🏗️ Template merosi (Inheritance)</h2>
+            <p>Asosiy shablon yaratib, boshqa shablonlar undan meros olishi mumkin:</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">HTML + Django</span>
+                    <span class="code-filename">templates/base.html</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="tag">&lt;!DOCTYPE html&gt;</span>
+<span class="tag">&lt;html&gt;</span>
+<span class="tag">&lt;head&gt;</span>
+    <span class="tag">&lt;title&gt;</span><span class="tag">{% block title %}Mening Saytim<span class="tag">{% endblock %}</span><span class="tag">&lt;/title&gt;</span>
+<span class="tag">&lt;/head&gt;</span>
+<span class="tag">&lt;body&gt;</span>
+    <span class="tag">&lt;nav&gt;</span>Menyu<span class="tag">&lt;/nav&gt;</span>
+
+    <span class="tag">{% block content %}</span>
+    <span class="tag">{% endblock %}</span>
+
+    <span class="tag">&lt;footer&gt;</span>© 2024<span class="tag">&lt;/footer&gt;</span>
+<span class="tag">&lt;/body&gt;</span>
+<span class="tag">&lt;/html&gt;</span></pre></div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">HTML + Django</span>
+                    <span class="code-filename">templates/blog/post_detail.html</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="tag">{% extends "base.html" %}</span>
+
+<span class="tag">{% block title %}</span><span class="tag">{{</span> <span class="variable">post.title</span> <span class="tag">}}</span><span class="tag">{% endblock %}</span>
+
+<span class="tag">{% block content %}</span>
+    <span class="tag">&lt;h1&gt;</span><span class="tag">{{</span> <span class="variable">post.title</span> <span class="tag">}}</span><span class="tag">&lt;/h1&gt;</span>
+    <span class="tag">&lt;div&gt;</span><span class="tag">{{</span> <span class="variable">post.content</span><span class="operator">|linebreaks</span> <span class="tag">}}</span><span class="tag">&lt;/div&gt;</span>
+<span class="tag">{% endblock %}</span></pre></div>
+            </div>
+
+            <h2>🔧 Filtrlar (Filters)</h2>
+            <div class="table-container">
+                <table>
+                    <thead><tr><th>Filtr</th><th>Vazifasi</th><th>Misol</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>|lower</code></td><td>Kichik harfga o'tkazish</td><td><code>{{ title|lower }}</code></td></tr>
+                        <tr><td><code>|upper</code></td><td>Katta harfga o'tkazish</td><td><code>{{ title|upper }}</code></td></tr>
+                        <tr><td><code>|truncatewords:30</code></td><td>So'zlarni kesish</td><td><code>{{ content|truncatewords:30 }}</code></td></tr>
+                        <tr><td><code>|date:"Y-m-d"</code></td><td>Sana formati</td><td><code>{{ created|date:"Y-m-d" }}</code></td></tr>
+                        <tr><td><code>|length</code></td><td>Uzunlik</td><td><code>{{ posts|length }}</code></td></tr>
+                        <tr><td><code>|default:"..."</code></td><td>Bo'sh bo'lsa default qiymat</td><td><code>{{ name|default:"Noma'lum" }}</code></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="quiz-container" id="quiz9">
+                <div class="quiz-title">🧠 Tezkor Quiz</div>
+                <div class="quiz-question">Template'da o'zgaruvchini qanday ko'rsatamiz?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz9', 'c')">
+                        <span class="quiz-option-letter">A</span> [[ variable ]]
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz9', 'c')">
+                        <span class="quiz-option-letter">B</span> <% variable %>
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz9', 'c')">
+                        <span class="quiz-option-letter">C</span> {{ variable }}
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz9', 'c')">
+                        <span class="quiz-option-letter">D</span> ${variable}
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-quiz9"></div>
+                <button class="quiz-btn" onclick="checkQuiz('quiz9', 'c')" id="btn-quiz9">Tekshirish</button>
+            </div>
+
+            <div class="lesson-nav">
+                <button class="nav-btn" onclick="showPage('lesson8')">← Oldingi dars</button>
+                <button class="nav-btn primary" onclick="showPage('lesson10')">Keyingi dars →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LESSON 10: Forms -->
+    <div class="page" id="page-lesson10">
+        <div class="content">
+            <div class="lesson-header">
+                <div class="lesson-number">📝 Dars 10</div>
+                <h1>Forms (Formalar)</h1>
+                <p>Foydalanuvchi kiritgan ma'lumotlarni qabul qilish va validatsiya</p>
+                <div class="lesson-meta">
+                    <span class="lesson-meta-item">⏱️ 20 daqiqa</span>
+                    <span class="lesson-meta-item">📊 O'rta</span>
+                    <span class="lesson-meta-item">🔧 Amaliy</span>
+                </div>
+            </div>
+
+            <h2>📋 ModelForm yaratish</h2>
+            <p>Django'da forma yaratish juda oson. <code>ModelForm</code> modelga asoslangan forma avtomatik yaratadi:</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/forms.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">django</span> <span class="keyword">import</span> <span class="variable">forms</span>
+<span class="keyword">from</span> <span class="operator">.</span><span class="variable">models</span> <span class="keyword">import</span> <span class="class-name">Post</span>
+
+<span class="keyword">class</span> <span class="class-name">PostForm</span>(<span class="variable">forms.ModelForm</span>):
+    <span class="keyword">class</span> <span class="class-name">Meta</span>:
+        <span class="variable">model</span> <span class="operator">=</span> <span class="class-name">Post</span>
+        <span class="variable">fields</span> <span class="operator">=</span> [<span class="string">'title'</span>, <span class="string">'slug'</span>, <span class="string">'content'</span>, <span class="string">'is_published'</span>]
+        <span class="variable">widgets</span> <span class="operator">=</span> {
+            <span class="string">'title'</span>: <span class="variable">forms.TextInput</span>(<span class="variable">attrs</span><span class="operator">=</span>{<span class="string">'class'</span>: <span class="string">'form-control'</span>}),
+            <span class="string">'content'</span>: <span class="variable">forms.Textarea</span>(<span class="variable">attrs</span><span class="operator">=</span>{<span class="string">'class'</span>: <span class="string">'form-control'</span>, <span class="string">'rows'</span>: <span class="number">5</span>}),
+        }</pre></div>
+            </div>
+
+            <h2>🔗 View'da formani ishlatish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/views.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">django.shortcuts</span> <span class="keyword">import</span> <span class="function">render</span>, <span class="function">redirect</span>
+<span class="keyword">from</span> <span class="operator">.</span><span class="variable">forms</span> <span class="keyword">import</span> <span class="class-name">PostForm</span>
+
+<span class="keyword">def</span> <span class="function">create_post</span>(<span class="variable">request</span>):
+    <span class="keyword">if</span> <span class="variable">request</span>.<span class="variable">method</span> <span class="operator">==</span> <span class="string">'POST'</span>:
+        <span class="variable">form</span> <span class="operator">=</span> <span class="class-name">PostForm</span>(<span class="variable">request.POST</span>)
+        <span class="keyword">if</span> <span class="variable">form</span>.<span class="function">is_valid</span>():
+            <span class="variable">form</span>.<span class="function">save</span>()
+            <span class="keyword">return</span> <span class="function">redirect</span>(<span class="string">'post_list'</span>)
+    <span class="keyword">else</span>:
+        <span class="variable">form</span> <span class="operator">=</span> <span class="class-name">PostForm</span>()
+
+    <span class="keyword">return</span> <span class="function">render</span>(<span class="variable">request</span>, <span class="string">'blog/post_form.html'</span>, {<span class="string">'form'</span>: <span class="variable">form</span>})</pre></div>
+            </div>
+
+            <h2>📄 Template'da formani ko'rsatish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">HTML + Django</span>
+                    <span class="code-filename">templates/blog/post_form.html</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="tag">{% extends "base.html" %}</span>
+
+<span class="tag">{% block content %}</span>
+    <span class="tag">&lt;h1&gt;</span>Yangi post yaratish<span class="tag">&lt;/h1&gt;</span>
+
+    <span class="tag">&lt;form</span> <span class="attr">method</span>=<span class="value">"POST"</span><span class="tag">&gt;</span>
+        <span class="tag">{% csrf_token %}</span>  <span class="comment">&lt;!-- ⚠️ Xavfsizlik tokeni --&gt;</span>
+        <span class="tag">{{</span> <span class="variable">form.as_p</span> <span class="tag">}}</span>
+        <span class="tag">&lt;button</span> <span class="attr">type</span>=<span class="value">"submit"</span><span class="tag">&gt;</span>Saqlash<span class="tag">&lt;/button&gt;</span>
+    <span class="tag">&lt;/form&gt;</span>
+<span class="tag">{% endblock %}</span></pre></div>
+            </div>
+
+            <div class="info-box danger">
+                <span class="info-box-icon">🚨</span>
+                <div class="info-box-content">
+                    <strong>csrf_token muhim!</strong>
+                    <p><code>{% csrf_token %}</code> — bu CSRF (Cross-Site Request Forgery) hujumlaridan himoya qiladi. POST formalarida har doim ishlatish shart!</p>
+                </div>
+            </div>
+
+            <div class="quiz-container" id="quiz10">
+                <div class="quiz-title">🧠 Tezkor Quiz</div>
+                <div class="quiz-question">POST formalarida xavfsizlik uchun nima ishlatiladi?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz10', 'b')">
+                        <span class="quiz-option-letter">A</span> {% secure_token %}
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz10', 'b')">
+                        <span class="quiz-option-letter">B</span> {% csrf_token %}
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz10', 'b')">
+                        <span class="quiz-option-letter">C</span> {% safety_token %}
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz10', 'b')">
+                        <span class="quiz-option-letter">D</span> {% protect %}
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-quiz10"></div>
+                <button class="quiz-btn" onclick="checkQuiz('quiz10', 'b')" id="btn-quiz10">Tekshirish</button>
+            </div>
+
+            <div class="lesson-nav">
+                <button class="nav-btn" onclick="showPage('lesson9')">← Oldingi dars</button>
+                <button class="nav-btn primary" onclick="showPage('lesson11')">Keyingi dars →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LESSON 11: Foydalanuvchilar -->
+    <div class="page" id="page-lesson11">
+        <div class="content">
+            <div class="lesson-header">
+                <div class="lesson-number">👤 Dars 11</div>
+                <h1>Foydalanuvchilar va Autentifikatsiya</h1>
+                <p>Login, register va foydalanuvchi boshqaruvi</p>
+                <div class="lesson-meta">
+                    <span class="lesson-meta-item">⏱️ 15 daqiqa</span>
+                    <span class="lesson-meta-item">📊 O'rta</span>
+                    <span class="lesson-meta-item">🔧 Amaliy</span>
+                </div>
+            </div>
+
+            <h2>🔐 Django'ning tayyor autentifikatsiya tizimi</h2>
+            <p>Django'da foydalanuvchi tizimi allaqachon mavjud. <code>django.contrib.auth</code> ilovasida login, logout, password change va boshqa funksiyalar bor.</p>
+
+            <h2>📝 Ro'yxatdan o'tish (Registration)</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/views.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">django.shortcuts</span> <span class="keyword">import</span> <span class="function">render</span>, <span class="function">redirect</span>
+<span class="keyword">from</span> <span class="variable">django.contrib.auth.forms</span> <span class="keyword">import</span> <span class="class-name">UserCreationForm</span>
+<span class="keyword">from</span> <span class="variable">django.contrib.auth</span> <span class="keyword">import</span> <span class="function">login</span>
+
+<span class="keyword">def</span> <span class="function">register</span>(<span class="variable">request</span>):
+    <span class="keyword">if</span> <span class="variable">request</span>.<span class="variable">method</span> <span class="operator">==</span> <span class="string">'POST'</span>:
+        <span class="variable">form</span> <span class="operator">=</span> <span class="class-name">UserCreationForm</span>(<span class="variable">request.POST</span>)
+        <span class="keyword">if</span> <span class="variable">form</span>.<span class="function">is_valid</span>():
+            <span class="variable">user</span> <span class="operator">=</span> <span class="variable">form</span>.<span class="function">save</span>()
+            <span class="function">login</span>(<span class="variable">request</span>, <span class="variable">user</span>)
+            <span class="keyword">return</span> <span class="function">redirect</span>(<span class="string">'home'</span>)
+    <span class="keyword">else</span>:
+        <span class="variable">form</span> <span class="operator">=</span> <span class="class-name">UserCreationForm</span>()
+
+    <span class="keyword">return</span> <span class="function">render</span>(<span class="variable">request</span>, <span class="string">'registration/register.html'</span>, {<span class="string">'form'</span>: <span class="variable">form</span>})</pre></div>
+            </div>
+
+            <h2>🔑 Login va Logout</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/views.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">django.contrib.auth</span> <span class="keyword">import</span> <span class="function">login</span>, <span class="function">logout</span>
+<span class="keyword">from</span> <span class="variable">django.contrib.auth.forms</span> <span class="keyword">import</span> <span class="class-name">AuthenticationForm</span>
+
+<span class="keyword">def</span> <span class="function">user_login</span>(<span class="variable">request</span>):
+    <span class="keyword">if</span> <span class="variable">request</span>.<span class="variable">method</span> <span class="operator">==</span> <span class="string">'POST'</span>:
+        <span class="variable">form</span> <span class="operator">=</span> <span class="class-name">AuthenticationForm</span>(<span class="variable">request</span>, <span class="variable">request.POST</span>)
+        <span class="keyword">if</span> <span class="variable">form</span>.<span class="function">is_valid</span>():
+            <span class="variable">user</span> <span class="operator">=</span> <span class="variable">form</span>.<span class="function">get_user</span>()
+            <span class="function">login</span>(<span class="variable">request</span>, <span class="variable">user</span>)
+            <span class="keyword">return</span> <span class="function">redirect</span>(<span class="string">'home'</span>)
+    <span class="keyword">else</span>:
+        <span class="variable">form</span> <span class="operator">=</span> <span class="class-name">AuthenticationForm</span>()
+
+    <span class="keyword">return</span> <span class="function">render</span>(<span class="variable">request</span>, <span class="string">'registration/login.html'</span>, {<span class="string">'form'</span>: <span class="variable">form</span>})
+
+<span class="keyword">def</span> <span class="function">user_logout</span>(<span class="variable">request</span>):
+    <span class="function">logout</span>(<span class="variable">request</span>)
+    <span class="keyword">return</span> <span class="function">redirect</span>(<span class="string">'login'</span>)</pre></div>
+            </div>
+
+            <h2>🔒 Login talab qilish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/views.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">django.contrib.auth.decorators</span> <span class="keyword">import</span> <span class="function">login_required</span>
+
+<span class="decorator">@login_required</span>
+<span class="keyword">def</span> <span class="function">create_post</span>(<span class="variable">request</span>):
+    <span class="comment"># Faqat login qilgan foydalanuvchilar kirishi mumkin</span>
+    <span class="keyword">if</span> <span class="variable">request</span>.<span class="variable">method</span> <span class="operator">==</span> <span class="string">'POST'</span>:
+        <span class="comment"># Post yaratish...</span>
+        <span class="keyword">pass</span></pre></div>
+            </div>
+
+            <h2>👤 Template'da foydalanuvchi ma'lumotlari</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">HTML + Django</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="tag">{% if user.is_authenticated %}</span>
+    <span class="tag">&lt;p&gt;</span>Salom, <span class="tag">{{</span> <span class="variable">user.username</span> <span class="tag">}}</span>!<span class="tag">&lt;/p&gt;</span>
+    <span class="tag">&lt;a</span> <span class="attr">href</span>=<span class="value">"{% url 'logout' %}"</span><span class="tag">&gt;</span>Chiqish<span class="tag">&lt;/a&gt;</span>
+<span class="tag">{% else %}</span>
+    <span class="tag">&lt;a</span> <span class="attr">href</span>=<span class="value">"{% url 'login' %}"</span><span class="tag">&gt;</span>Kirish<span class="tag">&lt;/a&gt;</span>
+    <span class="tag">&lt;a</span> <span class="attr">href</span>=<span class="value">"{% url 'register' %}"</span><span class="tag">&gt;</span>Ro'yxatdan o'tish<span class="tag">&lt;/a&gt;</span>
+<span class="tag">{% endif %}</span></pre></div>
+            </div>
+
+            <div class="quiz-container" id="quiz11">
+                <div class="quiz-title">🧠 Tezkor Quiz</div>
+                <div class="quiz-question">View funksiyasiga faqat login qilganlar kirishini qanday ta'minlaymiz?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz11', 'b')">
+                        <span class="quiz-option-letter">A</span> @require_login
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz11', 'b')">
+                        <span class="quiz-option-letter">B</span> @login_required
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz11', 'b')">
+                        <span class="quiz-option-letter">C</span> @auth_required
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz11', 'b')">
+                        <span class="quiz-option-letter">D</span> @need_login
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-quiz11"></div>
+                <button class="quiz-btn" onclick="checkQuiz('quiz11', 'b')" id="btn-quiz11">Tekshirish</button>
+            </div>
+
+            <div class="lesson-nav">
+                <button class="nav-btn" onclick="showPage('lesson10')">← Oldingi dars</button>
+                <button class="nav-btn primary" onclick="showPage('lesson12')">Keyingi dars →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LESSON 12: REST API -->
+    <div class="page" id="page-lesson12">
+        <div class="content">
+            <div class="lesson-header">
+                <div class="lesson-number">🌐 Dars 12</div>
+                <h1>REST API (Django REST Framework)</h1>
+                <p>JSON API yaratish va DRF asoslari</p>
+                <div class="lesson-meta">
+                    <span class="lesson-meta-item">⏱️ 20 daqiqa</span>
+                    <span class="lesson-meta-item">📊 O'rta</span>
+                    <span class="lesson-meta-item">🔧 Amaliy</span>
+                </div>
+            </div>
+
+            <h2>📦 DRF o'rnatish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Bash / Terminal</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="prompt">$ </span><span class="variable">pip</span> <span class="function">install</span> <span class="variable">djangorestframework</span>
+
+<span class="comment"># settings.py ga qo'shing</span></pre></div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">myproject/settings.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="variable">INSTALLED_APPS</span> <span class="operator">=</span> [
+    <span class="comment"># ... boshqa ilovalar ...</span>
+    <span class="string">'rest_framework'</span>,  <span class="comment"># ⭐ DRF qo'shing</span>
+]</pre></div>
+            </div>
+
+            <h2>🔄 Serializer yaratish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/serializers.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">rest_framework</span> <span class="keyword">import</span> <span class="variable">serializers</span>
+<span class="keyword">from</span> <span class="operator">.</span><span class="variable">models</span> <span class="keyword">import</span> <span class="class-name">Post</span>
+
+<span class="keyword">class</span> <span class="class-name">PostSerializer</span>(<span class="variable">serializers.ModelSerializer</span>):
+    <span class="keyword">class</span> <span class="class-name">Meta</span>:
+        <span class="variable">model</span> <span class="operator">=</span> <span class="class-name">Post</span>
+        <span class="variable">fields</span> <span class="operator">=</span> [<span class="string">'id'</span>, <span class="string">'title'</span>, <span class="string">'slug'</span>, <span class="string">'content'</span>, <span class="string">'author'</span>, <span class="string">'created_at'</span>]</pre></div>
+            </div>
+
+            <h2>👁️ API View yaratish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/views.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">rest_framework</span> <span class="keyword">import</span> <span class="variable">viewsets</span>
+<span class="keyword">from</span> <span class="operator">.</span><span class="variable">models</span> <span class="keyword">import</span> <span class="class-name">Post</span>
+<span class="keyword">from</span> <span class="operator">.</span><span class="variable">serializers</span> <span class="keyword">import</span> <span class="class-name">PostSerializer</span>
+
+<span class="keyword">class</span> <span class="class-name">PostViewSet</span>(<span class="variable">viewsets.ModelViewSet</span>):
+    <span class="string">"""Post API - barcha CRUD operatsiyalar"""</span>
+    <span class="variable">queryset</span> <span class="operator">=</span> <span class="class-name">Post</span>.<span class="function">objects</span>.<span class="function">all</span>()
+    <span class="variable">serializer_class</span> <span class="operator">=</span> <span class="class-name">PostSerializer</span></pre></div>
+            </div>
+
+            <h2>🔗 API URL marshrutlar</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">blog/urls.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="keyword">from</span> <span class="variable">django.urls</span> <span class="keyword">import</span> <span class="variable">path</span>, <span class="function">include</span>
+<span class="keyword">from</span> <span class="variable">rest_framework.routers</span> <span class="keyword">import</span> <span class="class-name">DefaultRouter</span>
+<span class="keyword">from</span> <span class="operator">.</span><span class="variable">views</span> <span class="keyword">import</span> <span class="class-name">PostViewSet</span>
+
+<span class="variable">router</span> <span class="operator">=</span> <span class="class-name">DefaultRouter</span>()
+<span class="variable">router</span>.<span class="function">register</span>(<span class="string">r'posts'</span>, <span class="class-name">PostViewSet</span>)
+
+<span class="variable">urlpatterns</span> <span class="operator">=</span> [
+    <span class="function">path</span>(<span class="string">'api/'</span>, <span class="function">include</span>(<span class="variable">router</span>.<span class="variable">urls</span>)),
+]</pre></div>
+            </div>
+
+            <div class="info-box tip">
+                <span class="info-box-icon">💡</span>
+                <div class="info-box-content">
+                    <strong>DRF API sahifasi</strong>
+                    <p>DRF avtomatik ravishda chiroyli API sahifasini yaratadi. <code>http://127.0.0.1:8000/api/posts/</code> manziliga boring — POST, PUT, DELETE tugmalarini ko'rasiz!</p>
+                </div>
+            </div>
+
+            <div class="quiz-container" id="quiz12">
+                <div class="quiz-title">🧠 Tezkor Quiz</div>
+                <div class="quiz-question">Django REST Framework qanday qisqartiriladi?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz12', 'a')">
+                        <span class="quiz-option-letter">A</span> DRF
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz12', 'a')">
+                        <span class="quiz-option-letter">B</span> DJRF
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz12', 'a')">
+                        <span class="quiz-option-letter">C</span> DREST
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz12', 'a')">
+                        <span class="quiz-option-letter">D</span> REST
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-quiz12"></div>
+                <button class="quiz-btn" onclick="checkQuiz('quiz12', 'a')" id="btn-quiz12">Tekshirish</button>
+            </div>
+
+            <div class="lesson-nav">
+                <button class="nav-btn" onclick="showPage('lesson11')">← Oldingi dars</button>
+                <button class="nav-btn primary" onclick="showPage('lesson13')">Keyingi dars →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LESSON 13: Deploy -->
+    <div class="page" id="page-lesson13">
+        <div class="content">
+            <div class="lesson-header">
+                <div class="lesson-number">🚀 Dars 13</div>
+                <h1>Deploy — Loyihani Internetga Joylash</h1>
+                <p>Django loyihasini production serverga joylash</p>
+                <div class="lesson-meta">
+                    <span class="lesson-meta-item">⏱️ 15 daqiqa</span>
+                    <span class="lesson-meta-item">📊 O'rta</span>
+                    <span class="lesson-meta-item">🔧 Amaliy</span>
+                </div>
+            </div>
+
+            <h2>📋 Deploy oldidan tayyorgarlik</h2>
+
+            <div class="steps">
+                <div class="step">
+                    <h4>DEBUG = False</h4>
+                    <p><code>settings.py</code> da <code>DEBUG = False</code> qiling. Bu xavfsizlik uchun juda muhim.</p>
+                </div>
+                <div class="step">
+                    <h4>ALLOWED_HOSTS ni sozlash</h4>
+                    <p>Domen nomingizni <code>ALLOWED_HOSTS</code> ro'yxatiga qo'shing.</p>
+                </div>
+                <div class="step">
+                    <h4>Statik fayllarni yig'ish</h4>
+                    <p><code>python manage.py collectstatic</code> buyrug'ini bajaring.</p>
+                </div>
+                <div class="step">
+                    <h4>Ma'lumotlar bazasini o'tkazish</h4>
+                    <p>SQLite'dan PostgreSQL yoki MySQL ga o'ting.</p>
+                </div>
+            </div>
+
+            <h2>⚙️ Production sozlamalari</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python</span>
+                    <span class="code-filename">myproject/settings.py</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="comment"># Xavfsizlik</span>
+<span class="variable">DEBUG</span> <span class="operator">=</span> <span class="builtin">False</span>
+<span class="variable">ALLOWED_HOSTS</span> <span class="operator">=</span> [<span class="string">'mysite.com'</span>, <span class="string">'www.mysite.com'</span>]
+
+<span class="comment"># Xavfsizlik headerlari</span>
+<span class="variable">SECURE_SSL_REDIRECT</span> <span class="operator">=</span> <span class="builtin">True</span>
+<span class="variable">SESSION_COOKIE_SECURE</span> <span class="operator">=</span> <span class="builtin">True</span>
+<span class="variable">CSRF_COOKIE_SECURE</span> <span class="operator">=</span> <span class="builtin">True</span>
+
+<span class="comment"># Statik fayllar</span>
+<span class="variable">STATIC_ROOT</span> <span class="operator">=</span> <span class="variable">BASE_DIR</span> <span class="operator">/</span> <span class="string">'staticfiles'</span>
+
+<span class="comment"># Ma'lumotlar bazasi (PostgreSQL)</span>
+<span class="variable">DATABASES</span> <span class="operator">=</span> {
+    <span class="string">'default'</span>: {
+        <span class="string">'ENGINE'</span>: <span class="string">'django.db.backends.postgresql'</span>,
+        <span class="string">'NAME'</span>: <span class="string">'mydb'</span>,
+        <span class="string">'USER'</span>: <span class="string">'myuser'</span>,
+        <span class="string">'PASSWORD'</span>: <span class="string">'mypassword'</span>,
+        <span class="string">'HOST'</span>: <span class="string">'localhost'</span>,
+    }
+}</pre></div>
+            </div>
+
+            <h2>🌐 Deploy platformalari</h2>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-icon">🐘</div>
+                    <h4>PythonAnywhere</h4>
+                    <p>Bepul Django hosting. O'rganish uchun ideal.</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🚂</div>
+                    <h4>Railway</h4>
+                    <p>Oson deploy. GitHub bilan integratsiya.</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🔷</div>
+                    <h4>DigitalOcean</h4>
+                    <p>VPS server. To'liq nazorat.</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">☁️</div>
+                    <h4>AWS / Heroku</h4>
+                    <p>Katta loyihalar uchun professional platformalar.</p>
+                </div>
+            </div>
+
+            <h2>📦 requirements.txt yaratish</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Bash / Terminal</span>
+                    <button class="copy-btn" onclick="copyCode(this)">📋 Nusxa</button>
+                </div>
+                <div class="code-body"><pre><span class="comment"># Barcha o'rnatilgan paketlarni saqlash</span>
+<span class="prompt">$ </span><span class="variable">pip</span> <span class="function">freeze</span> <span class="operator">></span> <span class="variable">requirements.txt</span>
+
+<span class="comment"># Serverda o'rnatish</span>
+<span class="prompt">$ </span><span class="variable">pip</span> <span class="function">install</span> <span class="operator">-r</span> <span class="variable">requirements.txt</span></pre></div>
+            </div>
+
+            <div class="info-box info">
+                <span class="info-box-icon">🎉</span>
+                <div class="info-box-content">
+                    <strong>Tabriklaymiz!</strong>
+                    <p>Siz Django asoslarini o'rganib chiqdingiz! Endi real loyihalar yaratish vaqt keldi. O'z bloggingizni, do'koningizni yoki boshqa ilovangizni yarating!</p>
+                </div>
+            </div>
+
+            <div class="quiz-container" id="quiz13">
+                <div class="quiz-title">🧠 Tezkor Quiz</div>
+                <div class="quiz-question">Production da DEBUG qiymati qanday bo'lishi kerak?</div>
+                <div class="quiz-options">
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz13', 'b')">
+                        <span class="quiz-option-letter">A</span> True
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz13', 'b')">
+                        <span class="quiz-option-letter">B</span> False
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz13', 'b')">
+                        <span class="quiz-option-letter">C</span> None
+                    </div>
+                    <div class="quiz-option" onclick="selectQuizOption(this, 'quiz13', 'b')">
+                        <span class="quiz-option-letter">D</span> O'zgarishi shart emas
+                    </div>
+                </div>
+                <div class="quiz-feedback" id="feedback-quiz13"></div>
+                <button class="quiz-btn" onclick="checkQuiz('quiz13', 'b')" id="btn-quiz13">Tekshirish</button>
+            </div>
+
+            <div class="lesson-nav">
+                <button class="nav-btn" onclick="showPage('lesson12')">← Oldingi dars</button>
+                <button class="nav-btn primary" onclick="showPage('quiz')">🏆 Yakuniy Test →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FINAL QUIZ -->
+    <div class="page" id="page-quiz">
+        <div class="content">
+            <div class="lesson-header">
+                <div class="lesson-number">🏆 Yakuniy Test</div>
+                <h1>Bilimingizni Sinab Ko'ring!</h1>
+                <p>Barcha 13 dars bo'yicha yakuniy test</p>
+            </div>
+
+            <div id="final-quiz-container"></div>
+
+            <div id="quiz-result" style="display:none; text-align:center; margin-top:2rem; padding:2rem; background:var(--bg-card); border-radius:16px; border:1px solid var(--border);">
+                <div style="font-size:3rem; margin-bottom:1rem;">🎉</div>
+                <h2 style="margin-bottom:0.5rem;">Test Yakunlandi!</h2>
+                <p id="quiz-score" style="font-size:1.5rem; color:var(--accent); font-weight:700;"></p>
+                <p id="quiz-message" style="color:var(--text-secondary);"></p>
+                <button class="start-btn" onclick="resetFinalQuiz()" style="margin-top:1rem;">Qayta boshlash</button>
+            </div>
+
+            <div class="lesson-nav">
+                <button class="nav-btn" onclick="showPage('lesson13')">← Oldingi dars</button>
+                <button class="nav-btn primary" onclick="showPage('home')">🏠 Bosh sahifaga</button>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<!-- ===== FOOTER ===== -->
+<footer class="footer">
+    <p>🐍 Django Interaktiv Darslik — Bitta HTML faylda to'liq kurs</p>
+</footer>
+
+<script>
+    // ===== STATE =====
+    const totalPages = 14;
+    const pageOrder = ['home','lesson1','lesson2','lesson3','lesson4','lesson5','lesson6','lesson7','lesson8','lesson9','lesson10','lesson11','lesson12','lesson13'];
+    let visitedPages = new Set(['home']);
+    let currentPage = 'home';
+
+    // Quiz answers for in-lesson quizzes
+    const quizAnswers = {
+        'quiz1': 'b', 'quiz2': 'c', 'quiz3': 'b', 'quiz4': 'c',
+        'quiz5': 'b', 'quiz6': 'c', 'quiz7': 'b', 'quiz8': 'a',
+        'quiz9': 'c', 'quiz10': 'b', 'quiz11': 'b', 'quiz12': 'a', 'quiz13': 'b'
+    };
+
+    let selectedOptions = {};
+    let answeredQuizzes = new Set();
+
+    // Final quiz questions
+    const finalQuizQuestions = [
+        {
+            q: "Django qaysi dasturlash tilida yozilgan?",
+            options: ["JavaScript", "Python", "Ruby", "PHP"],
+            correct: 1
+        },
+        {
+            q: "Virtual muhit yaratish buyrug'i qaysi?",
+            options: ["pip install venv", "python -m venv venv", "django-admin venv", "python createvenv"],
+            correct: 1
+        },
+        {
+            q: "Yangi ilova yaratish uchun nima ishlatiladi?",
+            options: ["startproject", "newapp", "startapp", "createapp"],
+            correct: 2
+        },
+        {
+            q: "Django serverini ishga tushirish buyrug'i?",
+            options: ["python runserver", "python manage.py runserver", "django start", "python start-server"],
+            correct: 1
+        },
+        {
+            q: "URL manzilida butun son parametri?",
+            options: ["<str:id>", "<int:id>", "<num:id>", "<integer:id>"],
+            correct: 1
+        },
+        {
+            q: "Model o'zgarishlarini bazaga qo'shish?",
+            options: ["python manage.py save", "python manage.py migrate", "python manage.py update", "python manage.py apply"],
+            correct: 1
+        },
+        {
+            q: "Superuser yaratish buyrug'i?",
+            options: ["createadmin", "createsuperuser", "newadmin", "addsuperuser"],
+            correct: 1
+        },
+        {
+            q: "Barcha ob'ektlarni olish metodi?",
+            options: [".all()", ".get_all()", ".fetch()", ".find()"],
+            correct: 0
+        },
+        {
+            q: "Template'da o'zgaruvchini ko'rsatish?",
+            options: ["[[ var ]]", "<% var %>", "{{ var }}", "${var}"],
+            correct: 2
+        },
+        {
+            q: "CSRF token qanday yoziladi?",
+            options: ["{% csrf_token %}", "{{ csrf_token }}", "{% security_token %}", "{% protect %}"],
+            correct: 0
+        }
+    ];
+
+    // ===== NAVIGATION =====
+    function showPage(pageId) {
+        // Hide all pages
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        // Show target page
+        const page = document.getElementById('page-' + pageId);
+        if (page) page.classList.add('active');
+
+        // Update sidebar
+        document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+        const link = document.querySelector(`.sidebar-link[data-page="${pageId}"]`);
+        if (link) link.classList.add('active');
+
+        // Track progress
+        if (!visitedPages.has(pageId)) {
+            visitedPages.add(pageId);
+        }
+        currentPage = pageId;
+        updateProgress();
+
+        // Mark lesson as complete
+        if (pageId.startsWith('lesson')) {
+            const checkEl = document.getElementById('check-' + pageId);
+            if (checkEl) checkEl.textContent = '✓';
+        }
+
+        // Build final quiz if needed
+        if (pageId === 'quiz' && !document.getElementById('final-quiz-container').children.length) {
+            buildFinalQuiz();
+        }
+
+        // Close sidebar on mobile
+        document.getElementById('sidebar').classList.remove('open');
+
+        // Scroll to top
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateProgress() {
+        const percent = Math.round((visitedPages.size / totalPages) * 100);
+        document.getElementById('progress-bar').style.width = percent + '%';
+        document.getElementById('progress-text').textContent = percent + '%';
+    }
+
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+    }
+
+    // ===== QUIZ SYSTEM =====
+    function selectQuizOption(el, quizId, correctAnswer) {
+        if (answeredQuizzes.has(quizId)) return;
+
+        const container = document.getElementById(quizId);
+        container.querySelectorAll('.quiz-option').forEach(o => o.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedOptions[quizId] = el;
+    }
+
+    function checkQuiz(quizId, correctAnswer) {
+        if (answeredQuizzes.has(quizId)) return;
+
+        const selected = selectedOptions[quizId];
+        if (!selected) {
+            alert("Iltimos, javobni tanlang!");
+            return;
+        }
+
+        answeredQuizzes.add(quizId);
+        const container = document.getElementById(quizId);
+        const feedback = document.getElementById('feedback-' + quizId);
+        const btn = document.getElementById('btn-' + quizId);
+        btn.disabled = true;
+
+        // Get the correct option
+        const options = container.querySelectorAll('.quiz-option');
+        const correctIndex = 'abcdef'.indexOf(correctAnswer);
+
+        options.forEach((opt, i) => {
+            opt.style.pointerEvents = 'none';
+            if (i === correctIndex) {
+                opt.classList.add('correct');
+            } else if (opt.classList.contains('selected')) {
+                opt.classList.add('wrong');
+            }
+        });
+
+        if (selected.classList.contains('correct')) {
+            feedback.className = 'quiz-feedback show correct';
+            feedback.innerHTML = '✅ To\'g\'ri javob! Ajoyib!';
+        } else {
+            feedback.className = 'quiz-feedback show wrong';
+            feedback.innerHTML = '❌ Noto\'g\'ri javob. To\'g\'ri javobni ko\'k rangda ko\'ring.';
+        }
+    }
+
+    // ===== FINAL QUIZ =====
+    function buildFinalQuiz() {
+        const container = document.getElementById('final-quiz-container');
+        let html = '';
+
+        finalQuizQuestions.forEach((q, i) => {
+            html += `
+                <div class="quiz-container" id="final-q${i}">
+                    <div class="quiz-question">${i + 1}. ${q.q}</div>
+                    <div class="quiz-options">
+            `;
+            const letters = ['A', 'B', 'C', 'D'];
+            q.options.forEach((opt, j) => {
+                html += `
+                    <div class="quiz-option" onclick="selectFinalOption(${i}, ${j}, this)">
+                        <span class="quiz-option-letter">${letters[j]}</span> ${opt}
+                    </div>
+                `;
+            });
+            html += `</div></div>`;
+        });
+
+        html += `<button class="quiz-btn" onclick="submitFinalQuiz()" style="width:100%;padding:14px;font-size:1rem;">✅ Natijani ko'rish</button>`;
+        container.innerHTML = html;
+    }
+
+    let finalAnswers = {};
+
+    function selectFinalOption(qIndex, optIndex, el) {
+        const container = document.getElementById('final-q' + qIndex);
+        container.querySelectorAll('.quiz-option').forEach(o => o.classList.remove('selected'));
+        el.classList.add('selected');
+        finalAnswers[qIndex] = optIndex;
+    }
+
+    function submitFinalQuiz() {
+        if (Object.keys(finalAnswers).length < finalQuizQuestions.length) {
+            alert(`Iltimos, barcha ${finalQuizQuestions.length} ta savolga javob bering!`);
+            return;
+        }
+
+        let score = 0;
+        finalQuizQuestions.forEach((q, i) => {
+            const container = document.getElementById('final-q' + i);
+            const options = container.querySelectorAll('.quiz-option');
+            options.forEach((opt, j) => {
+                opt.style.pointerEvents = 'none';
+                if (j === q.correct) {
+                    opt.classList.add('correct');
+                } else if (finalAnswers[i] === j) {
+                    opt.classList.add('wrong');
+                }
+            });
+            if (finalAnswers[i] === q.correct) score++;
+        });
+
+        const percent = Math.round((score / finalQuizQuestions.length) * 100);
+        const resultDiv = document.getElementById('quiz-result');
+        resultDiv.style.display = 'block';
+
+        document.getElementById('quiz-score').textContent = `${score} / ${finalQuizQuestions.length} (${percent}%)`;
+
+        let message = '';
+        if (percent >= 90) message = "🌟 A'lo! Siz Django'ni juda yaxshi bilasiz!";
+        else if (percent >= 70) message = "👍 Yaxshi natija! Bir oz takrorlab ko'ring.";
+        else if (percent >= 50) message = "📚 O'rtacha. Darslarni qayta ko'rib chiqing.";
+        else message = "💪 Darslarni diqqat bilan qayta o'qing!";
+
+        document.getElementById('quiz-message').textContent = message;
+        resultDiv.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetFinalQuiz() {
+        finalAnswers = {};
+        document.getElementById('quiz-result').style.display = 'none';
+        buildFinalQuiz();
+    }
+
+    // ===== TERMINAL =====
+    function handleTerminal(event, terminalId) {
+        if (event.key !== 'Enter') return;
+
+        const input = event.target;
+        const command = input.value.trim();
+        const outputDiv = document.getElementById('terminal-output1');
+
+        if (!command) return;
+
+        let response = '';
+
+        if (command === 'python --version') {
+            response = 'Python 3.11.4';
+        } else if (command === 'pip install django') {
+            response = 'Collecting django\n  Downloading Django-5.0.3-py3-none-any.whl (8.1 MB)\nInstalling collected packages: django\nSuccessfully installed django-5.0.3';
+        } else if (command === 'django-admin --version') {
+            response = '5.0.3';
+        } else if (command === 'python -m django --version') {
+            response = '5.0.3';
+        } else if (command === 'help') {
+            response = 'Mavjud buyruqlar:\n  python --version\n  pip install django\n  django-admin --version\n  python -m django --version';
+        } else {
+            response = `bash: ${command}: buyruq topilmadi\n"help" yozib mavjud buyruqlarni ko'ring`;
+        }
+
+        outputDiv.innerHTML += `<div class="terminal-line"><span class="prompt">$ </span>${command}</div><div class="terminal-output">${response}</div>`;
+        input.value = '';
+
+        // Auto scroll
+        const terminalBody = document.getElementById(terminalId);
+        terminalBody.scrollTop = terminalBody.scrollHeight;
+    }
+
+    // ===== COPY CODE =====
+    function copyCode(btn) {
+        const codeBlock = btn.closest('.code-block');
+        const code = codeBlock.querySelector('pre').textContent;
+        navigator.clipboard.writeText(code).then(() => {
+            btn.textContent = '✅ Nusxalandi!';
+            btn.classList.add('copied');
+            setTimeout(() => {
+                btn.textContent = '📋 Nusxa';
+                btn.classList.remove('copied');
+            }, 2000);
+        });
+    }
+
+    // ===== INIT =====
+    updateProgress();
+</script>
+
+</body>
+</html>
